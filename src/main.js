@@ -9,6 +9,7 @@ import { KEYS, key } from './mcdu.js';
 import * as S from './sound.js';
 import { WORDS, GROUPS, UI, SCENE_NAMES, COLOURS } from './words.js';
 import { round } from './quiz.js';
+import { TASKS, newRun, judge } from './solo.js';
 const $ = s => document.querySelector(s), store = { get: k => { try { return localStorage.getItem('darkcockpit.' + k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem('darkcockpit.' + k, v); } catch { /* private window */ } } };
 let L = store.get('lang') === 'pt' || !store.get('lang') && /^pt/i.test(navigator.language) ? 1 : 0, tab = 'guide', a = P.scene('cruise'), rate = 1, frozen = false, quiz = null;
 const ui = { mode: 'ARC', range: 80, page: null, sel: null, selBox: null, good: undefined, now: 0 }, t = k => UI[k][L];
@@ -42,7 +43,7 @@ cv.addEventListener('pointermove', e => {
 const up = e => { if (!pts.has(e.pointerId)) return; pts.delete(e.pointerId); pinch = 0; if (e.type === 'pointerup' && moved <= 6 && !pts.size) press(...world(e)); };
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('pointerleave', () => { $('#tip').hidden = true; });
 function press(x, y) {
-  const h = N.hit(x, y); if (tab === 'test') { if (quiz?.cur?.kind === 'find' && !quiz.done && h) answerFind(h); return; }
+  const h = N.hit(x, y); if (tab === 'test' && !solo) { if (!quiz?.cur || quiz.done) return; if (quiz.cur.ctl) { const c = reach(x, y); if (c || h) settle(!!c && quiz.cur.ctl.includes(c.id)); } else if (quiz.cur.kind === 'find' && h) answerFind(h); return; }
   const c = reach(x, y); if (tab === 'read') { if (c?.lesson === 'ecp') c.tap(a, ui); if (h) choose(h.id, h.b, false); return; }
   // flying: a click is a hand on the control
   if (c?.tap) { closePop(); S.click(); c.tap(a, ui); settleNow(); } else if (c) openPop(c); else if (h) openPop({ id: h.id, lesson: h.id, b: h.b, picks: [] }); else closePop();
@@ -69,7 +70,7 @@ function setScene(id, over) { leaveGuide(); a = P.scene(id, over); ui.page = nul
 const soundBtn = () => { const b = btn(t('sound'), () => { S.set(!S.isOn()); store.set('sound', S.isOn() ? 'on' : 'off'); tabs(); }, S.isOn()); b.setAttribute('aria-pressed', S.isOn()); return b; };
 function tabs() { $('#tabs').replaceChildren(...['guide', 'read', 'fly', 'test'].map(k => { const b = btn(t(k), () => go(k), tab === k); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', tab === k); return b; })); $('#lang').replaceChildren(...['EN', 'PT'].map((s, i) => btn(s, () => { L = i; store.set('lang', i ? 'pt' : 'en'); all(); }, L === i)), soundBtn()); document.documentElement.lang = L ? 'pt-BR' : 'en'; }
 function leaveGuide() { if (G) { G = null; ui.marks = null; rate = 1; ui.good = undefined; } }
-function go(k) { if (tab === 'test' && k !== 'test') { quiz = null; frozen = false; } if (k === 'fly' || k === 'test') { if (G) frozen = false; leaveGuide(); } if (G) frozen = k === 'read'; closePop(); tab = k; ui.sel = null; ui.marks = null; ui.good = undefined; tabs(); if (k === 'guide' && step()) { show(); if (G.done) ui.good = true; } render(); }
+function go(k) { if (tab === 'test') { quiz = null; frozen = false; if (solo) endSolo(); } if (k === 'fly' || k === 'test') { if (G) frozen = false; leaveGuide(); } if (G) frozen = k === 'read'; closePop(); tab = k; ui.sel = null; ui.marks = null; ui.good = undefined; tabs(); if (k === 'guide' && step()) { show(); if (G.done) ui.good = true; } render(); }
 function render() { lights = []; vals = []; nowBox = null; side.replaceChildren(...(tab === 'guide' ? guideView() : tab === 'read' ? readView() : tab === 'fly' ? flyView() : testView()).flat().filter(Boolean)); side.scrollTop = 0; tickUi(); }
 const rates = () => [1, 4, 8, 16].map(n => mirror('×' + n, () => { rate = n; }, () => rate === n));
 function readView() {
@@ -102,6 +103,7 @@ function next() {
 }
 // a corner of the ceiling, close enough to read the labels
 function zoomIn(b) { const O = N.AREAS.overhead, x0 = Math.min(...b.map(q => q[0])), y0 = Math.min(...b.map(q => q[1])), x1 = Math.max(...b.map(q => q[0] + q[2])), y1 = Math.max(...b.map(q => q[1] + q[3])), w = Math.max(400, x1 - x0 + 60), h = Math.max(260, y1 - y0 + 60), x = Math.max(O[0], Math.min(O[0] + O[2] - w, (x0 + x1 - w) / 2)), y = Math.max(O[1], Math.min(O[1] + O[3] - h, (y0 + y1 - h) / 2)); cam.area = 'overhead'; fitTo([x, y, w, h], 4); drawAreas(); }
+const focusOn = b => { const h = homeOf(b); h === 'overhead' ? zoomIn(b) : look(h); };
 function show() { const s = step(), b = spotsOf(s).map(spot), h = homeOf(b); ui.marks = b; if (h === 'overhead' && s.spot !== 'overhead') return zoomIn(b); look(s.area || (['taxi', 'takeoff', 'land'].includes(G.c.id) || G.c.pad ? { captain: 'front', centre: 'front', shield: 'front', pedestal: 'whole' }[h] || h : h)); }
 function finishStep() { if (G.done) return; G.done = performance.now(); ui.good = true; stick(0, 0); a.brakePedal = 0; rate = 1; render(); }
 // called for every tick of the aeroplane, so that fast time stops at the right moment
@@ -121,37 +123,51 @@ function guideView() {
 }
 const go2test = () => { leaveGuide(); go('test'); };
 
-// ---- test
+// ---- test: a flight without help
+let solo = null; const soloDone = new Set((store.get('solo') || '').split(',').filter(Boolean));
+function startSolo(task) { quiz = null; solo = newRun(task, ui); a = solo.a; frozen = false; rate = 1; ui.page = null; ui.mode = 'ARC'; ui.range = 20; ui.sel = ui.marks = null; ui.good = undefined; stick(0, 0); a.brakePedal = 0; closePop(); look(task.pad ? 'front' : 'whole'); render(); }
+function endSolo() { solo = null; ui.marks = null; ui.page = null; ui.good = undefined; rate = 1; closePop(); stick(0, 0); a.brakePedal = 0; }
+function soloTick(dt) { if (!solo || solo.over || !judge(solo, a, dt)) return; if (!solo.hints) { soloDone.add(solo.task.id); store.set('solo', [...soloDone].join(',')); } rate = 1; ui.marks = null; render(); }
+function hint() { const i = solo.ok.findIndex((v, k) => !v && (solo.task.items[k].after === undefined || solo.seen[solo.task.items[k].after])); if (i < 0) return; solo.hints++; ui.marks = solo.task.items[i].spots.map(spot); focusOn(ui.marks); solo.hinted = i; }
+function soloView() {
+  const k = solo.task, clock = el('span', {}), hints = el('span', {}); vals.push([clock, () => `${Math.floor(solo.t / 60)}:${String(Math.floor(solo.t % 60)).padStart(2, '0')}`], [hints, () => `${t('hints')}: ${solo.hints}`]);
+  const head = [el('div', { className: 'row' }, btn('‹ ' + t('test'), () => { endSolo(); look('whole'); render(); }), btn(t('restart'), () => startSolo(k))), el('h2', { style: 'margin-top:18px' }, k.name[L]), el('p', {}, k.sum[L]), el('p', { className: 'count' }, clock, ' · ', hints)];
+  const list = el('ul', { className: 'checks' }, k.items.map((q, i) => { const e = el('li', {}, q.name[L]); lights.push([e, () => solo?.ok[i]]); return e; }));
+  if (solo.over) return [...head, list, el('div', { className: 'verdict good' }, el('b', {}, t(solo.hints ? 'soloHelped' : 'soloClean'))), el('div', { className: 'row gap' }, btn(t('again'), () => startSolo(k)))];
+  return [...head, list, el('div', { className: 'row gap' }, btn(t('hint'), hint)), el('div', { className: 'row gap' }, el('span', { className: 'hint' }, t('faster')), rates()), k.pad && el('div', { style: 'margin-top:18px' }, padBox(true))];
+}
+
+// ---- test: ten questions
 function startQuiz(seed = Date.now()) { quiz = { list: round(seed), i: 0, marks: [], done: false }; ask(); }
-function ask() { const q = quiz.cur = quiz.list[quiz.i]; quiz.done = false; a = q.a; frozen = true; ui.page = null; ui.mode = 'ARC'; ui.range = 80; const w = P.toWp(a); if (w) ui.range = RANGES.find(r => r > w.nm * 1.1) || 320; ui.sel = null; ui.marks = null; ui.good = undefined; look(q.kind === 'read' ? home(q.id) : 'whole'); render(); }
-function settle(ok, given) { quiz.done = true; quiz.ok = ok; quiz.given = given; quiz.marks.push(ok); ui.sel = quiz.cur.id; ui.selBox = null; ui.good = ok; look(home(quiz.cur.id)); render(); }
+function ask() { const q = quiz.cur = quiz.list[quiz.i]; quiz.done = false; a = q.a; frozen = true; ui.page = q.page || null; ui.mode = 'ARC'; ui.range = 80; const w = P.toWp(a); if (w) ui.range = RANGES.find(r => r > w.nm * 1.1) || 320; ui.sel = null; ui.marks = null; ui.good = undefined; look(q.area || (q.ctl ? homeOf(q.ctl.map(k => ONE[k].b)) : q.kind === 'read' ? home(q.id) : 'whole')); render(); }
+function settle(ok, given) { quiz.done = true; quiz.ok = ok; quiz.given = given; quiz.marks.push(ok); ui.good = ok; const c = quiz.cur.ctl; if (c) { ui.marks = c.map(spot); focusOn(ui.marks); } else if (quiz.cur.area) { ui.sel = null; look(quiz.cur.area); } else { ui.sel = quiz.cur.id; ui.selBox = null; look(home(quiz.cur.id)); } render(); }
 const answerFind = h => { const want = quiz.cur.id, ok = h.id === want || want === 'nd' && h.id === 'nd' || want === 'memo' && h.id === 'ewd'; settle(ok, WORDS[h.id].name); };
 function testView() {
-  const best = store.get('best'); if (!quiz) return [el('h2', {}, t('test')), el('p', {}, t('testIntro')), best && el('p', { className: 'note' }, `${t('best')}: ${best}/10`), el('div', { className: 'row gap' }, btn(t('start'), () => startQuiz()))];
+  if (solo) return soloView().filter(Boolean); const best = store.get('best'); if (!quiz) return [el('h2', {}, t('test')), el('p', {}, t('testIntro')), best && el('p', { className: 'note' }, `${t('best')}: ${best}/10`), el('div', { className: 'row gap' }, btn(t('start'), () => startQuiz())), el('h3', {}, t('solo')), el('p', { className: 'hint' }, t('soloIntro')), el('div', { className: 'chapters' }, TASKS.map((k, i) => { const b = btn('', () => startSolo(k)); b.replaceChildren(el('i', {}, soloDone.has(k.id) ? '✓' : i + 1), el('b', {}, k.name[L]), el('span', {}, k.sum[L])); if (soloDone.has(k.id)) b.classList.add('done'); return b; }))].filter(Boolean);
   if (quiz.i >= quiz.list.length) { const n = quiz.marks.filter(Boolean).length; if (n > (+best || 0)) store.set('best', n); const miss = [...new Set(quiz.list.filter((_, i) => !quiz.marks[i]).map(q => q.id))]; return [el('h2', {}, t('score')), el('p', { className: 'big' }, `${n}/10`), miss.length ? el('h3', {}, t('study')) : null, el('div', { className: 'list' }, miss.map(i => btn(WORDS[i].name[L], () => { quiz = null; frozen = false; choose(i); }))), el('div', { className: 'row gap' }, btn(t('again'), () => startQuiz()))]; }
   const q = quiz.cur, out = [el('div', { className: 'dots' }, quiz.list.map((_, i) => el('i', { className: i < quiz.marks.length ? quiz.marks[i] ? 'good' : 'bad' : i === quiz.i ? 'cur' : '' }))), el('p', { className: 'q' }, q.q[L])];
-  if (q.kind === 'find') { if (!quiz.done) out.push(el('p', { className: 'hint' }, t('clickOn'))); } else out.push(el('div', { className: 'opts' }, q.options.map(o => { const b = btn(o[L], () => settle(o[0] === q.right[0], o)); if (quiz.done) { b.disabled = true; if (o[0] === q.right[0]) b.classList.add('good'); else if (o === quiz.given) b.classList.add('bad'); } return b; })));
-  if (quiz.done) { const w = WORDS[q.id]; out.push(el('div', { className: 'verdict ' + (quiz.ok ? 'good' : 'bad') }, el('b', {}, t(quiz.ok ? 'right' : 'wrong')), el('p', {}, q.why ? q.why[L] : q.kind === 'find' ? `${w.name[L]}. ${w.what[L]}` : (w.now ? w.now(a)[L] : '')), q.kind === 'read' && !quiz.ok ? el('p', { className: 'hint note' }, w.read[L][0]) : null)); const n = btn(t('next') + ' ›', () => { quiz.i++; if (quiz.i < quiz.list.length) ask(); else { ui.sel = null; look('whole'); render(); } }); out.push(n); requestAnimationFrame(() => n.focus({ preventScroll: true })); } return out;
+  if (q.kind === 'find' || q.ctl) { if (!quiz.done) out.push(el('p', { className: 'hint' }, t('clickOn'))); } else out.push(el('div', { className: 'opts' }, q.options.map(o => { const b = btn(o[L], () => settle(o[0] === q.right[0], o)); if (quiz.done) { b.disabled = true; if (o[0] === q.right[0]) b.classList.add('good'); else if (o === quiz.given) b.classList.add('bad'); } return b; })));
+  if (quiz.done) { const w = WORDS[q.id]; out.push(el('div', { className: 'verdict ' + (quiz.ok ? 'good' : 'bad') }, el('b', {}, t(quiz.ok ? 'right' : 'wrong')), el('p', {}, q.why ? q.why[L] : q.ctl ? `${q.ctl.map(k => ONE[k].name || WORDS[q.id].name[L]).join(', ')}. ${w.what[L]}` : q.kind === 'find' ? `${w.name[L]}. ${w.what[L]}` : (w.now ? w.now(a)[L] : '')), q.kind === 'read' && !quiz.ok ? el('p', { className: 'hint note' }, w.read[L][0]) : null)); const n = btn(t('next') + ' ›', () => { quiz.i++; if (quiz.i < quiz.list.length) ask(); else { ui.sel = null; look('whole'); render(); } }); out.push(n); requestAnimationFrame(() => n.focus({ preventScroll: true })); } return out;
 }
 function tickUi() { if (nowBox) { const s = WORDS[ui.sel].now(a)[L]; if (nowBox.textContent !== s) nowBox.textContent = s; } for (const [e, f] of lights) { const v = !!f(); if (e.classList.contains('on') !== v) { e.classList.toggle('on', v); e.setAttribute('aria-pressed', v); } } for (const [e, f] of vals) { const s = String(f()); if (e.textContent !== s) e.textContent = s; } }
 
 // ---- keys
 const held = new Set(), ARROWS = { ArrowLeft: 1, ArrowRight: 1, ArrowUp: 1, ArrowDown: 1 };
 const keys = () => { a.demo = 0; stick((held.has('ArrowRight') ? 1 : 0) - (held.has('ArrowLeft') ? 1 : 0), (held.has('ArrowDown') ? 1 : 0) - (held.has('ArrowUp') ? 1 : 0)); };
-addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || e.altKey || tab === 'test') return;
+addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || e.altKey || tab === 'test' && !solo) return;
   if (cam.area === 'mcdu' && tab !== 'read') { const k = e.key === 'Backspace' ? 'CLR' : e.key.toUpperCase(); if (k.length === 1 && k !== ' ' && KEYS.some(q => q.k === k) || k === 'CLR') { e.preventDefault(); key(a, k); return; } }
-  if (e.key === 'b' || e.key === 'B') { a.brakePedal = 1; held.add(e.key); return; } if (ARROWS[e.key]) { e.preventDefault(); held.add(e.key); keys(); } else if (e.key === 'Escape') { if (pop) closePop(); else { ui.sel = null; look('whole'); if (!G) render(); } } });
+  if (e.key === 'b' || e.key === 'B') { a.brakePedal = 1; held.add(e.key); return; } if (ARROWS[e.key]) { e.preventDefault(); held.add(e.key); keys(); } else if (e.key === 'Escape') { if (pop) closePop(); else { ui.sel = null; look('whole'); if (!G && !solo) render(); } } });
 addEventListener('keyup', e => { if (held.delete(e.key)) { if (/^b$/i.test(e.key)) a.brakePedal = 0; else keys(); } }); addEventListener('blur', () => { if (held.size) { held.clear(); keys(); } });
 
 // ---- time
 let last = 0, due = 0, acc = 0; const callEl = $('#call');
 function frame(now) {
   requestAnimationFrame(frame); const dt = Math.min(.1, (now - last) / 1000 || 0); last = now; const m = 1 - Math.exp(-dt * 9); if (Math.abs(cam.tk - cam.k) + Math.abs(cam.tx - cam.x) + Math.abs(cam.ty - cam.y) > .01) { cam.k += (cam.tk - cam.k) * m; cam.x += (cam.tx - cam.x) * m; cam.y += (cam.ty - cam.y) * m; place(); }
-  if (!frozen) { acc += dt; if (a.demo && !pts.size) { a.stick.y = a.demo; if (a.floor) a.demo = 0, stick(0, 0); } while (acc > .0333) { acc -= .0333; for (let n = 0; n < rate; n++) { P.step(a, .0333); if (G && tab === 'guide') watch(.0333); } } }
+  if (!frozen) { acc += dt; if (a.demo && !pts.size) { a.stick.y = a.demo; if (a.floor) a.demo = 0, stick(0, 0); } while (acc > .0333) { acc -= .0333; for (let n = 0; n < rate; n++) { P.step(a, .0333); if (G && tab === 'guide') watch(.0333); if (solo) soloTick(.0333); } } }
   if (G?.done && tab === 'guide' && !step()?.opts && now - G.done > 1100) next();
-  due += dt; if (due < .032) return; due = 0; ui.now = now / 1000; ui.over = cam.y > 0 || cam.area === 'overhead'; S.hear(a, !frozen && tab !== 'test'); N.draw(a, ui); g.putImageData(img, 0, N.OH); if (ui.over) g.putImageData(sky, 0, 0); const c = a.call && a.t - a.callT < 2.2 ? a.call : ''; if (callEl.textContent !== c) callEl.textContent = c; tickUi();
+  due += dt; if (due < .032) return; due = 0; ui.now = now / 1000; ui.over = cam.y > 0 || cam.area === 'overhead'; S.hear(a, !frozen && (tab !== 'test' || !!solo)); N.draw(a, ui); g.putImageData(img, 0, N.OH); if (ui.over) g.putImageData(sky, 0, 0); const c = a.call && a.t - a.callT < 2.2 ? a.call : ''; if (callEl.textContent !== c) callEl.textContent = c; tickUi();
 }
 function all() { tabs(); drawAreas(); render(); }
 S.set(store.get('sound') !== 'off'); for (const k of ['pointerdown', 'keydown']) addEventListener(k, S.wake, true); document.addEventListener('visibilitychange', () => S.rest(document.hidden));
 drawAreas(); all(); look('whole'); place(); requestAnimationFrame(frame);
-window.cockpit = { S, chapters: CHAPTERS, open: id => openChapter(CHAPTERS.find(c => c.id === id)), get guide() { return G; }, press, reach, CONTROLS, set rate(v) { rate = v; }, get a() { return a; }, ui, scene: setScene, choose, go, quiz: startQuiz, get q() { return quiz; }, look, set frozen(v) { frozen = v; }, cam };
+window.cockpit = { S, solo: id => { go('test'); startSolo(TASKS.find(k => k.id === id)); }, get run() { return solo; }, chapters: CHAPTERS, open: id => openChapter(CHAPTERS.find(c => c.id === id)), get guide() { return G; }, press, reach, CONTROLS, set rate(v) { rate = v; }, get a() { return a; }, ui, scene: setScene, choose, go, quiz: startQuiz, get q() { return quiz; }, look, set frozen(v) { frozen = v; }, cam };

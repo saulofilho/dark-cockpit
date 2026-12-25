@@ -20,8 +20,11 @@ is lit, it wants you to look. That is the first thing to learn here.
   about what it shows right now.
 - **Fly**: twelve situations with no teacher, from cold and dark to an engine
   fire. Click any control on the panel to use it.
-- **Test**: ten questions a round. Find the instrument, read the value, or say
-  what a colour means.
+- **Test**: ten questions a round, on the front panel, the ceiling and the MCDU.
+  Find the switch, read the page, spot the one light that should not be on.
+- **Without help** (in Test): eight real jobs, from waking the aeroplane to an
+  engine fire. You get a list of what must be true, in any order that works, and
+  nothing is marked. Finish with no hints to earn the tick.
 
 ### The guide
 
@@ -78,8 +81,9 @@ python3 -m http.server 9493
 
 `npm test` flies the aeroplane without a browser: known values, the limits the
 computers enforce, 48 automatic landings with wind from every side, every
-control, the right sound at the right moment, every sentence in both languages, 60 rounds of questions, and the whole
-guide twice, through the same controls you click.
+control, the right sound at the right moment, every sentence in both languages, 60
+rounds of questions, the whole guide twice through the same controls you click,
+and every job without help, which must be possible and must not finish itself.
 
 `node tools/media.mjs` redraws the pictures above (needs ffmpeg).
 
