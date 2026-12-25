@@ -54,6 +54,20 @@ it fills the view. Escape goes back to the whole panel.
 
 ![The whole panel](media/panel.png)
 
+### Sound
+
+Two engines that follow their own N1 and N2, wind, gear and brakes, all made in
+the browser. Red warnings repeat a chime until you press MASTER WARN (overspeed
+stops only when you slow down); amber ones ring once. Switching the autopilot
+off has its own call, and so does coming near the chosen altitude by hand. The
+heights before landing, V1, ROTATE and RETARD are spoken by an English voice of
+your system; if there is none, you hear two short pips and read the caption. The
+Sound button turns it all off.
+
+The sounds follow the logic of the real ones, but they are not recordings, and
+their pitch and rhythm were not checked against an aeroplane. On an A320,
+"rotate" is said by the other pilot.
+
 ## Run it
 
 No build, no dependencies. Any static server will do:
@@ -64,7 +78,7 @@ python3 -m http.server 9493
 
 `npm test` flies the aeroplane without a browser: known values, the limits the
 computers enforce, 48 automatic landings with wind from every side, every
-control, every sentence in both languages, 60 rounds of questions, and the whole
+control, the right sound at the right moment, every sentence in both languages, 60 rounds of questions, and the whole
 guide twice, through the same controls you click.
 
 `node tools/media.mjs` redraws the pictures above (needs ffmpeg).
@@ -93,7 +107,7 @@ normal braking so you can see it.
 
 Drawn but not working: cabin pressure, cargo, ventilation, wipers, oxygen masks,
 evacuation, flight control computers, radio panels, EXPED, and the ECAM pages
-PRES, STS and COND. Not there: ROSE VOR, weather, traffic, sound, radio calls.
+PRES, STS and COND. Not there: ROSE VOR, weather, traffic, radio calls.
 Anti-ice lights its memo and nothing else.
 
 The checklists are a teaching version, shorter than an airline's.

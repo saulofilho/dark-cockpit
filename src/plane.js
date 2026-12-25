@@ -275,7 +275,7 @@ function alerts(a, V, v) {
   if (!a.ground && a.gear < 1 && ra(a) < 750 && a.phase === 'APPROACH' && !a.gearDown) add('gear', 3, 'L/G', 'GEAR NOT DOWN');
   sysAlerts(a, add); if (a.cfg && a.cfg !== 'NORMAL' && a.ground) { if (configFault(a) === a.cfg) add('cfg', 3, 'CONFIG', a.cfg); else a.cfg = ''; } if (a.ground && a.lever >= DETENT.MCT && V < 80 && configFault(a)) a.cfg = configFault(a); w.sort((p, q) => q.lvl - p.lvl);
   // the voices
-  const h = ra(a); if (a.ground && a.phase === 'TAKEOFF') { if (v.v1 && V >= v.v1) say(a, 'v1', 'V1'); if (v.vr && V >= v.vr) say(a, 'vr', 'ROTATE'); } if (!a.ground && a.phase === 'APPROACH' && a.gamma < 0) for (const [k, s] of [[1000, 'ONE THOUSAND'], [500, 'FIVE HUNDRED'], [100, 'ONE HUNDRED'], [50, 'FIFTY'], [30, 'THIRTY'], [20, 'RETARD']]) if (h <= k && h > k * .6) say(a, k, s);
+  const h = ra(a); if (a.ground && a.phase === 'TAKEOFF') { if (v.v1 && V >= v.v1) say(a, 'v1', 'V1'); if (v.vr && V >= v.vr) say(a, 'vr', 'ROTATE'); } if (!a.ground && a.phase === 'APPROACH' && a.gamma < 0) for (const [k, s] of [[1000, 'ONE THOUSAND'], [500, 'FIVE HUNDRED'], [400, 'FOUR HUNDRED'], [300, 'THREE HUNDRED'], [200, 'TWO HUNDRED'], [100, 'ONE HUNDRED'], [50, 'FIFTY'], [40, 'FORTY'], [30, 'THIRTY'], [20, 'RETARD']]) if (h <= k && h > k * .6) say(a, k, s);
   a.warn = w; for (const k in a.ack) if (!w.some(x => x.id === k)) delete a.ack[k];
 }
 
