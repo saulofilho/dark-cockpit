@@ -6,9 +6,7 @@ Working airliner cockpits in pixel art, made for learning: the **Airbus A320**
 and the **Boeing 737-800**. A guide shows you one control at a time and waits
 while you use it. In the browser, in English and Portuguese.
 
-The A320 is complete, from a dark, parked aeroplane to a landing and back to
-dark. The 737 has the front panel and the pedestal, with five chapters; its
-overhead panel is still to come.
+Both are complete: from a dark, parked aeroplane to a landing and back to dark.
 
 The name is an Airbus idea: when all is normal, the lights are out. If something
 is lit, it wants you to look. That is the first thing to learn here.
@@ -17,17 +15,17 @@ is lit, it wants you to look. That is the first thing to learn here.
 
 ## What you can do
 
-- **Guide**: twelve chapters on the A320, five on the 737. Each step marks a control in yellow, says what to
+- **Guide**: twelve chapters on each aeroplane. Each step marks a control in yellow, says what to
   do and why, waits for you, and checks the aeroplane itself. "Do it for me"
   shows the move when you are stuck.
 - **Read**: click anything. You get what it is, how to read it, and a sentence
   about what it shows right now. Most entries also name the same thing in the
   other aeroplane, with a button that takes you there.
-- **Fly**: twelve situations on the A320, eleven on the 737,
+- **Fly**: twelve situations on the A320, thirteen on the 737,
   with no teacher, from cold and dark to an engine fire. Click any control on the panel to use it.
-- **Test**: ten questions a round, on the front panel, the ceiling and the MCDU.
+- **Test**: ten questions a round, on the front panel, the ceiling and the flight computer.
   Find the switch, read the page, spot the one light that should not be on.
-- **Without help** (in Test, A320 only): eight real jobs, from waking the aeroplane to an
+- **Without help** (in Test): eight real jobs on each aeroplane, from waking the aeroplane to an
   engine fire. You get a list of what must be true, in any order that works, and
   nothing is marked. Finish with no hints to earn the tick.
 
@@ -65,15 +63,23 @@ column only shakes. A warning tells you where to look, not what to do.
 | --- | --- |
 | First look | set a number, press a button, read the strip, see the levers move |
 | By hand, with trim | pull in a turn, and trim the load away |
+| Wake the aeroplane | put each source of electricity on its bus by hand, align the inertial units |
+| Program the flight | type position, route, weights and speeds into the CDU, and press EXEC |
+| Start the engines | give air, wait for 25% N2, add fuel, then clear the ceiling light by light |
+| To the runway | taxi and brake |
 | Takeoff | arm, TO/GA, rotate at VR, clean up, hand over |
+| Climb, cruise, descent | VNAV up, LVL CHG down, the altimeter both ways |
 | Automatic landing | catch both beams and join the second autopilot |
-| Engine fire | five actions in order, on the right engine |
+| Back to dark | hand over to the APU, then shut everything down |
+| Generator fault / Engine fire | word, place, switch, dark; five actions in order |
+
+![The 737 overhead panel, dark but for the green window heat](media/overhead-737.png)
 
 ### Hands
 
 Buttons and switches act on a click. Knobs and levers open a small menu: turn,
 push, pull. Drag to move, wheel or pinch to zoom. Arrow keys are the stick (down
-pulls the nose up), B is the brakes, and your keyboard types into the MCDU when
+pulls the nose up), B is the brakes, and your keyboard types into the flight computer when
 it fills the view. Escape goes back to the whole panel.
 
 ![The whole panel](media/panel.png)
@@ -108,8 +114,8 @@ computers enforce, 48 automatic landings with wind from every side, every
 control, the right sound at the right moment, every sentence in both languages, 60
 rounds of questions, the whole guide twice through the same controls you click,
 and every job without help, which must be possible and must not finish itself.
-The 737 gets the same treatment: 24 automatic landings, its controls, words,
-questions, guide and sounds.
+The 737 gets the same treatment: 24 automatic landings, its electricity, air,
+hydraulics and flight computer, controls, words, questions, guide, jobs and sounds.
 
 `node tools/media.mjs` redraws the pictures above (needs ffmpeg).
 
@@ -140,11 +146,15 @@ evacuation, flight control computers, radio panels, EXPED, and the ECAM pages
 PRES, STS and COND. Not there: ROSE VOR, weather, traffic, radio calls.
 Anti-ice lights its memo and nothing else.
 
-On the 737: the CDU shows one page for the moment and cannot be typed on. There
-is no overhead panel, so electricity, hydraulics and air have no switches. CWS,
-the trim cutout, VOR mode and the lights test are only drawn. Minimums are fixed
-at 200 ft. One extinguisher bottle always puts the fire out. Both thrust levers
-move together.
+On the 737: the CDU knows one route, the same circuit, and checks what you type,
+but DEP ARR, HOLD and FIX do not work. The generator that drops off always comes
+back. Anti-ice, crossfeed, recirculation fan, ignition selector and centre fuel
+pumps move and light their lamps, and change nothing else. The lights TAXI to
+WHEEL WELL are switches without a beam outside. The panels for doors, wipers,
+oxygen, cabin temperature, recorder, circuit breakers and the guarded flight
+control switches are only drawn. CWS, the trim cutout, VOR mode and the lights
+test too. Minimums are fixed at 200 ft. One extinguisher bottle always puts the
+fire out. Both thrust levers move together.
 
 The checklists are a teaching version, shorter than an airline's.
 
@@ -164,7 +174,9 @@ The checklists are a teaching version, shorter than an airline's.
   [F-GFKH](https://commons.wikimedia.org/wiki/File:Cockpit_of_Airbus_A320-211_Air_France_(F-GFKH).jpg).
 
 - [The Boeing 737 Technical Site](http://www.b737.org.uk/): limits, displays,
-  engines, landing gear, flight controls, warnings and stall warning.
+  engines, landing gear, flight controls, warnings, stall warning, and the
+  overhead panel: electrics, hydraulics, fuel, air, pressurisation, APU, fire.
+  Its photograph of a 737-700 ceiling placed the panels; it is not included here.
 - Photographs of the 737-800 from Wikimedia Commons, also not included here:
   Cockpit of SP-RSX Boeing 737-8AS Buzz (CC BY-SA 4.0), Boeing 737-800
   Flugsimulator CeBIT 2016 01 (CC BY 4.0), S7 Airlines Boeing 737-800 flight
@@ -175,12 +187,12 @@ On the A320, engine limits, the 1+F and 2 flap speeds, the size of the map secto
 the speed formulas come from general knowledge of the type, not from the pages
 above. On the 737, the same is true of the flap speeds on the plate, the reference
 and flap manoeuvring speeds, the 84-knot throttle hold, the 104% N1 limit, and
-much of the mode logic and callouts. Check them against a manual before relying
+much of the mode logic and callouts, as are the pages of the CDU, its takeoff
+numbers, and the duct pressures and start timings. Check them against a manual before relying
 on them.
 
 ## Next
 
-The 737 overhead and its flight from dark to dark, then the Embraer E190, then
-military aircraft.
+The Embraer E190, then military aircraft.
 
 Pixel fonts: Precinct and Marquee, SIL Open Font License (`fonts/OFL.txt`).

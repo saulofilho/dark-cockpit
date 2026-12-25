@@ -1,6 +1,6 @@
 // Without help: the aeroplane, a list of what must be true, and nothing marked in yellow.
 import * as P from './plane.js';
-import { begin, chapter } from './guide.js';
+import * as OWN from './guide.js';
 import { nav, running } from './systems.js';
 // a line: name, the test on the aeroplane, where the hint points; `once` keeps an event, `after` waits for another line
 const I = (en, pt, ok, spots, o = {}) => ({ name: [en, pt], ok, spots, ...o });
@@ -30,7 +30,7 @@ export const TASKS = [
   { id: 'fire', name: ['Engine fire', 'Fogo no motor'], sum: ['Read, then act in order. Do not touch the good engine.', 'Leia, depois aja na ordem. Não mexa no motor bom.'], items: [
     I('Warning acknowledged', 'Aviso reconhecido', a => a.warn.length > 0 && a.warn.every(w => a.ack[w.id]), ['master'], { once: true }), I('Lever of the burning engine at idle', 'Manete do motor em chamas em marcha lenta', a => a.idle[0], ['thrust']), I('Its fuel cut', 'Combustível dele cortado', a => !a.eng[0].on, ['eng1']), I('Engine isolated', 'Motor isolado', s(q => q.firePb[0]), ['fire1']), I('Fire out', 'Fogo apagado', s(q => !q.fire[0] && q.agent[0][0]), ['ag11']), I('Good engine running, more thrust', 'Motor bom funcionando, com mais potência', a => a.eng[1].run && !a.idle[1] && a.lever >= 35, ['thrust'], { after: 4 })] },
 ];
-export const newRun = (task, ui) => ({ task, a: begin(chapter(task.id), ui), seen: task.items.map(() => false), ok: task.items.map(() => false), hints: 0, t: 0, held: 0, over: false });
+export const newRun = (task, ui, G = OWN) => ({ task, a: G.begin(G.chapter(task.id), ui), seen: task.items.map(() => false), ok: task.items.map(() => false), hints: 0, t: 0, held: 0, over: false });
 // one tick: tick the lines, and finish when all of them are true together for a second
 export function judge(r, a, dt) {
   if (r.over) return true; r.t += dt; r.task.items.forEach((q, i) => { const v = (q.after === undefined || r.seen[q.after]) && !!q.ok(a); if (v) r.seen[i] = true; r.ok[i] = q.once ? r.seen[i] : v; });

@@ -2,6 +2,8 @@
 import * as P from './plane.js';
 import { HOT, boxOf } from './panel.js';
 import { RANGES, NDMODES } from './screens.js';
+import { OV, OH } from './overhead.js';
+import { KEYS, key } from './fmc.js';
 export const MOVES = { std: ['STD: push', 'STD: apertar'], arm: ['Arm', 'Armar'], more: ['More', 'Mais'], less: ['Less', 'Menos'], noseup: ['Nose up', 'Nariz p/ cima'], nosedown: ['Nose down', 'Nariz p/ baixo'], pullh: ['Pull / push back', 'Puxar / devolver'], turn: ['Turn: fire the bottle', 'Girar: soltar o extintor'] };
 const L = (id, what, how, on) => ({ id: String(id), f: a => P.act(a, what, how), on }), U = (id, f, on) => ({ id: String(id), f, on }), steps = (what, ns) => ns.map(n => L((n < 0 ? '−' : '+') + Math.abs(n), what, n));
 export const PICKS = {
@@ -10,6 +12,8 @@ export const PICKS = {
   gearlever: P.GEAR.map((g, i) => L(g, 'gear', i, a => a.gearLever === i)), autobrk: P.BRAKES.map(b => L(b, 'abrk', b, a => a.abrk === b)), flaps: P.CONF.map((c, i) => L(c.name, 'flaps', i, a => a.flapLever === i)),
   thrust: [L('REV', 'lever', -20, a => a.lever < 0), L('IDLE', 'lever', 0, a => a.lever === 0), U('less', a => P.act(a, 'lever', a.lever - 2)), U('more', a => P.act(a, 'lever', a.lever + 2)), L('40% N1', 'lever', P.leverFor(40)), L('TO/GA', 'toga'), L('A/T OFF', 'atoff')],
   speedbrake: [L('DOWN', 'spdbrk', 0, a => !a.spd && !a.spdArm), L('arm', 'spdbrk', 'arm', a => a.spdArm), L('50%', 'spdbrk', .35, a => a.spd === .35), L('FLIGHT', 'spdbrk', .6, a => a.spd === .6), L('UP', 'spdbrk', 1, a => a.spd === 1)],
+  ...Object.fromEntries([1, 2].flatMap(n => [['irs' + n, ['OFF', 'ALIGN', 'NAV', 'ATT'].map((s, i) => L(s, 'irs' + n, i, a => a.sys.irs[n - 1] === i))], ['pack' + n, ['OFF', 'AUTO', 'HIGH'].map((s, i) => L(s, 'pack' + n, i, a => a.sys.pack[n - 1] === i))], ['knob' + n, ['GRD', 'OFF', 'CONT', 'FLT'].map((s, i) => L(s, 'knob' + n, i, a => a.sys.knob[n - 1] === i))]])),
+  apu: ['OFF', 'ON', 'START'].map((s, i) => L(s, 'apu', i, a => (a.sys.apu.start ? 2 : a.sys.apu.sw) === i)), iso: ['CLOSE', 'AUTO', 'OPEN'].map((s, i) => L(s, 'iso', i, a => a.sys.iso === i)), ign: ['IGN L', 'BOTH', 'IGN R'].map((s, i) => L(s, 'ign', i, a => a.sys.ign === i)), pos: ['STEADY', 'OFF', 'STROBE'].map((s, i) => L(s, 'pos', i, a => a.sys.light.pos === i)), flt: steps('flt', [-5000, -1000, 1000, 5000]), land: steps('land', [-500, -100, 100, 500]),
   trimsw: [L('noseup', 'trim', 1), L('nosedown', 'trim', -1)], fire1: [L('pullh', 'handle', 0, a => a.pulled[0]), L('turn', 'bottle')], fire2: [L('pullh', 'handle', 1, a => a.pulled[1]), L('turn', 'bottle')],
 };
 export const CONTROLS = [], ONE = {};
@@ -19,7 +23,9 @@ for (const [id, name, tap, on] of [['n1btn', 'N1', T('n1'), a => a.at === 'N1'],
 add('vsbtn', 'mcpvs', 'V/S', [720, 188, 28, 20], T('vs'), a => a.vert === 'V/S'); add('cmda', 'cmd', 'CMD A', [776, 134, 30, 20], T('cmd', 0), a => a.ap[0]); add('cmdb', 'cmd', 'CMD B', [808, 134, 30, 20], T('cmd', 1), a => a.ap[1]);
 for (const [i, n] of ['ENG', 'SYS'].entries()) add('mfd' + n, 'mfd', 'MFD ' + n, [616 + i * 26, 280, 26, 22], (a, ui) => { ui.page = ui.page === n ? null : n; }, (a, ui) => ui.page === n);
 [0, 1].forEach(i => { add('start' + (i + 1), 'startlevers', 'ENGINE START LEVER ' + (i + 1), [i ? 668 : 624, 882, 40, 38], T('start', i), a => a.eng[i].on); add('fire' + (i + 1), 'firepanel', 'ENGINE FIRE ' + (i + 1), [i ? 718 : 602, 938, 40, 38]); });
+for (const o of OV) { const b = [o.b[0], o.b[1] - OH, o.b[2], o.b[3]]; add(o.key, o.id, o.name, b, PICKS[o.key] ? null : T(o.key), PICKS[o.key] ? null : o.kind === 'pb' ? null : a => !!o.v(a)); }
+for (const q of KEYS) add('k' + q.k, 'cdu', q.k, [440 + q.b[0], 556 + q.b[1], q.b[2], q.b[3]], a => key(a, q.k)); add('firetest', 'firepanel', 'FIRE TEST', [768, 938, 32, 36], T('firetest')); add('recall', 'sixpack', 'RECALL', [297, 142, 60, 44], T('recall')); add('recall', 'sixpack', 'RECALL', [1003, 142, 60, 44], T('recall'));
 add('aplight', 'dislights', 'A/P DISENGAGE LIGHT', [330, 230, 26, 24], T('apoff')); add('atlight', 'dislights', 'A/T DISENGAGE LIGHT', [356, 230, 26, 24], a => { a.atWarn = false; }); add('horncut', 'thrust', 'HORN CUTOUT', [742, 776, 20, 24], T('horncut'));
 export const reach = (x, y) => CONTROLS.filter(({ b }) => x >= b[0] && y >= b[1] && x < b[0] + b[2] && y < b[1] + b[3]).sort((p, q) => p.b[2] * p.b[3] - q.b[2] * q.b[3])[0];
-export const forLesson = id => { const l = { nd: ['ndmode', 'ndrange'], lower: ['mfd'], trimwheel: ['trimsw'], sixpack: ['master'], yoke: ['trimsw', 'disengage'], fma: ['cmd'] }[id] || [id], seen = new Set(); return CONTROLS.filter(c => l.includes(c.lesson) && !seen.has(c.id) && seen.add(c.id)); };
+export const forLesson = id => { const l = { nd: ['ndmode', 'ndrange'], lower: ['mfd'], trimwheel: ['trimsw'], sixpack: ['master', 'sixpack'], cdu: [], yoke: ['trimsw', 'disengage'], fma: ['cmd'] }[id] || [id], seen = new Set(); return CONTROLS.filter(c => l.includes(c.lesson) && !seen.has(c.id) && seen.add(c.id)); };
 export { boxOf };
