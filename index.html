@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DARK COCKPIT</title>
+<meta name="description" content="Learn to read an airliner cockpit. A living pixel-art panel of the Airbus A320: click it, fly it, test yourself.">
+<meta property="og:title" content="DARK COCKPIT">
+<meta property="og:description" content="Learn to read an airliner cockpit, one instrument at a time.">
+<meta property="og:image" content="https://saulofilho.github.io/dark-cockpit/media/card.png">
+<link rel="icon" href="favicon.svg">
+<link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+<header>
+  <h1>DARK COCKPIT</h1><p class="type">Airbus A320</p>
+  <nav id="tabs" role="tablist"></nav>
+  <div class="lang" id="lang"></div>
+</header>
+<main>
+  <section id="stage" aria-label="Cockpit panel">
+    <canvas id="c" width="1360" height="985" tabindex="0" aria-label="A320 cockpit panel"></canvas>
+    <div id="areas"></div>
+    <div id="tip" hidden></div>
+  </section>
+  <aside id="side" aria-live="off"></aside>
+</main>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
