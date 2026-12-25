@@ -1,6 +1,7 @@
 // Engines, air, chimes and a voice. Every sound is made on the spot; the voice is the one of your system.
-import { newEars, listen, mix, SPOKEN } from './ears.js';
-let on = true, ctx = null, bus, bed, nodes, voice = null, alarmAt = 0; const ears = newEars(), speech = globalThis.speechSynthesis;
+// each aircraft brings its own ears: what it announces, and how
+let kit, ears; export const use = k => { kit = k; ears = k.newEars(); };
+let on = true, ctx = null, bus, bed, nodes, voice = null, alarmAt = 0; const speech = globalThis.speechSynthesis;
 export const isOn = () => on;
 export const set = v => { on = v; if (bus) bus.gain.setTargetAtTime(v ? 1 : 0, ctx.currentTime, .05); if (!v) speech?.cancel(); };
 // browsers allow sound only after a click or a key
@@ -28,6 +29,8 @@ const burst = (at, len, f, v) => { const s = ctx.createBufferSource(), b = ctx.c
 export const FX = {
   chime: at => bell(880, at, 1.1, .3), red: at => bell(1050, at, .32, .3), ding: at => { bell(587, at, 1.2, .14); },
   charge: at => [784, 988, 1175, 988, 1175].forEach((f, i) => horn(f, at + i * .13, .12, .1)), chord: at => [523, 659, 784].forEach(f => horn(f, at, 1.4, .05)),
+  // the 737: altitude tone, and one sound for each kind of trouble
+  tone: at => horn(660, at, 1, .05), shaker: at => { burst(at, .05, 260, .8); burst(at, .02, 1400, .2); }, clacker: at => burst(at, .02, 2600, .5), bell: at => bell(1240, at, .16, .22), horn: at => horn(330, at, .22, .09), steady: at => horn(300, at, .26, .08), wailer: at => { for (let i = 0; i < 6; i++) horn(520 + i * 70, at + i * .06, .07, .07); },
   thud: (at, v = 1) => { burst(at, .35, 160, .9 * v); burst(at + .02, .12, 900, .18 * v); }, click: at => burst(at, .025, 3800, .12),
 };
 export const click = () => { wake(); if (on && ctx?.state === 'running') FX.click(ctx.currentTime); };
@@ -37,15 +40,16 @@ const pickVoice = () => { const v = speech.getVoices().filter(x => /^en/i.test(x
 const pips = () => { if (on && ctx.state === 'running') for (const k of [0, .11]) bell(1320, ctx.currentTime + .01 + k, .09, .16); };
 function say(s) {
   voice ||= speech && pickVoice(); if (!voice) return pips(); if (speech.speaking || speech.pending) speech.cancel();
-  const u = new SpeechSynthesisUtterance(SPOKEN[s] || s.toLowerCase()); let began = false; u.voice = voice; u.lang = voice.lang; u.rate = 1.15; u.pitch = .85; ducked = ctx.currentTime + 2;
+  const u = new SpeechSynthesisUtterance(kit.SPOKEN[s] || s.toLowerCase()); let began = false; u.voice = voice; u.lang = voice.lang; u.rate = 1.15; u.pitch = .85; ducked = ctx.currentTime + 2;
   u.onstart = () => { began = true; }; u.onend = u.onerror = e => { if (current !== u) return; ducked = 0; if (!began && !/interrupted|canceled/.test(e.error || '')) pips(); }; current = u; speech.speak(u);
 }
 let current = null;
 let ducked = 0;
+const ALARM = { red: ['red', .34], shaker: ['shaker', .055], clacker: ['clacker', .1], bell: ['bell', .1], horn: ['horn', .4], steady: ['steady', .24], wailer: ['wailer', .42] };
 // called with every picture; `live` is false when the aeroplane is stopped or a test is on
 export function hear(a, live) {
-  const now = performance.now() / 1000, { events, alarm } = listen(ears, a, now); if (!ctx || ctx.state !== 'running' || !on) return; const t = ctx.currentTime;
-  bed.gain.setTargetAtTime(!live ? 0 : t < ducked ? .45 : 1, t, .1); level(mix(a)); if (!live) { alarmAt = 0; return; }
+  const now = performance.now() / 1000, { events, alarm } = kit.listen(ears, a, now); if (!ctx || ctx.state !== 'running' || !on) return; const t = ctx.currentTime;
+  bed.gain.setTargetAtTime(!live ? 0 : t < ducked ? .45 : 1, t, .1); level(kit.mix(a)); if (!live) { alarmAt = 0; return; }
   for (const [k, v] of events) k === 'say' ? say(v) : FX[k](t + .01, v);
-  if (!alarm) alarmAt = 0; else { if (alarmAt < t) alarmAt = t + .02; while (alarmAt < t + .12) { FX.red(alarmAt); alarmAt += .34; } }
+  if (!alarm) alarmAt = 0; else { if (alarmAt < t) alarmAt = t + .02; while (alarmAt < t + .12) { const [f, gap] = ALARM[alarm] || ALARM.red; FX[f](alarmAt); alarmAt += gap; } }
 }

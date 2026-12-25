@@ -1,18 +1,16 @@
 // The page around the panel: looking, reading, flying, testing.
 import { W, H, px } from './gfx.js';
-import * as P from './plane.js';
-import * as N from './panel.js';
-import { RANGES } from './screens.js';
-import { CONTROLS, ONE, PICKS, MOVES, reach, forLesson } from './hands.js';
-import { CHAPTERS, assist, begin, spotsOf } from './guide.js';
-import { KEYS, key } from './mcdu.js';
 import * as S from './sound.js';
-import { WORDS, GROUPS, UI, SCENE_NAMES, COLOURS } from './words.js';
-import { round } from './quiz.js';
-import { TASKS, newRun, judge } from './solo.js';
-const $ = s => document.querySelector(s), store = { get: k => { try { return localStorage.getItem('darkcockpit.' + k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem('darkcockpit.' + k, v); } catch { /* private window */ } } };
-let L = store.get('lang') === 'pt' || !store.get('lang') && /^pt/i.test(navigator.language) ? 1 : 0, tab = 'guide', a = P.scene('cruise'), rate = 1, frozen = false, quiz = null;
-const ui = { mode: 'ARC', range: 80, page: null, sel: null, selBox: null, good: undefined, now: 0 }, t = k => UI[k][L];
+// one aircraft for each visit: the address says which, and the last one is remembered
+const ask0 = new URLSearchParams(location.search), PLANES = [['a320', 'A320'], ['b738', '737-800']], memo = (() => { try { return localStorage.getItem('darkcockpit.plane'); } catch { return null; } })();
+const PLANE = [ask0.get('plane'), memo].find(k => PLANES.some(p => p[0] === k)) || 'a320', kit = (await (PLANE === 'b738' ? import('./b738/kit.js') : import('./a320.js'))).default;
+const TWINS = PLANE === 'a320' ? (await import('./b738/words.js')).WORDS : null;
+const { P, N, RANGES, WORDS, GROUPS, UI, SCENE_NAMES, COLOURS, round, TASKS, KEYS, key } = kit, { CONTROLS, ONE, PICKS, MOVES, reach, forLesson } = kit.H, { CHAPTERS, assist, begin, spotsOf } = kit.G, { newRun, judge } = await import('./solo.js');
+S.use(kit.ears);
+const own = k => PLANE !== 'a320' && ['best', 'done', 'solo'].includes(k) ? PLANE + '.' + k : k;
+const $ = s => document.querySelector(s), store = { get: k => { try { return localStorage.getItem('darkcockpit.' + own(k)); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem('darkcockpit.' + own(k), v); } catch { /* private window */ } } };
+let L = store.get('lang') === 'pt' || !store.get('lang') && /^pt/i.test(navigator.language) ? 1 : 0, tab = 'guide', a = P.scene(kit.start), rate = 1, frozen = false, quiz = null;
+const ui = { mode: kit.map, range: 80, page: null, sel: null, selBox: null, good: undefined, now: 0 }, t = k => UI[k][L];
 const el = (tag, p = {}, ...kids) => { const e = document.createElement(tag); for (const k in p) k === 'on' ? Object.entries(p.on).forEach(([n, f]) => e.addEventListener(n, f)) : k in e && k !== 'list' ? e[k] = p[k] : e.setAttribute(k, p[k]); e.append(...kids.flat().filter(x => x !== null && x !== undefined && x !== false)); return e; };
 const btn = (label, f, on) => el('button', { type: 'button', className: on ? 'on' : '', on: { click: f } }, label);
 
@@ -20,10 +18,10 @@ const btn = (label, f, on) => el('button', { type: 'button', className: on ? 'on
 const cv = $('#c'), g = cv.getContext('2d'), img = new ImageData(new Uint8ClampedArray(px.buffer), W, H), stage = $('#stage');
 N.paint(); const sky = new ImageData(new Uint8ClampedArray(N.top.buffer), W, N.OH);
 const cam = { x: 0, y: 0, k: 1, tx: 0, ty: 0, tk: 1, area: 'whole' }, calm = matchMedia('(prefers-reduced-motion: reduce)');
-const fitTo = ([x, y, w, h], pad = 14) => { const r = stage.getBoundingClientRect(), top = $('#areas').offsetHeight + 12, k = Math.min((r.width - pad * 2) / w, (r.height - pad - top) / h, 5); cam.tk = k; cam.tx = r.width / 2 - (x + w / 2) * k; cam.ty = (r.height + top - pad) / 2 - (y + h / 2) * k; if (calm.matches || !cam.ready) { cam.x = cam.tx; cam.y = cam.ty; cam.k = cam.tk; cam.ready = true; } };
+const fitTo = ([x, y, w, h], pad = 14) => { const r = stage.getBoundingClientRect(), top = $('#areas').offsetHeight + 12, k = Math.min((r.width - pad * 2) / w, (r.height - pad - top) / h, 5); cam.tk = k; cam.tx = r.width / 2 - (x + w / 2) * k; cam.ty = (r.height + top - pad) / 2 - (y + h / 2) * k; if (!N.AREAS.overhead) cam.ty = Math.min(cam.ty, top + Math.max(0, (r.height - top - H * k) / 2)); if (calm.matches || !cam.ready) { cam.x = cam.tx; cam.y = cam.ty; cam.k = cam.tk; cam.ready = true; } };
 const look = area => { cam.area = area; fitTo(N.AREAS[area]); drawAreas(); };
 const spot = id => id === 'overhead' ? N.AREAS.overhead : ONE[id]?.b || N.boxOf(id), inside = (b, q, m = 20) => b[0] >= q[0] - m && b[1] >= q[1] - m && b[0] + b[2] <= q[0] + q[2] + m && b[1] + b[3] <= q[1] + q[3] + m;
-const homeOf = bs => ['mcdu', 'captain', 'centre', 'shield', 'pedestal', 'front', 'overhead'].find(k => bs.every(b => inside(b, N.AREAS[k], k === 'mcdu' ? 8 : 20))) || 'whole', home = id => homeOf([spot(id)]);
+const homeOf = bs => ['mcdu', 'captain', 'centre', 'shield', 'pedestal', 'front', 'overhead'].find(k => N.AREAS[k] && bs.every(b => inside(b, N.AREAS[k], k === 'mcdu' ? 8 : 20))) || 'whole', home = id => homeOf([spot(id)]);
 function drawAreas() { $('#areas').replaceChildren(...Object.keys(N.AREAS).map(k => btn(t(k), () => look(k), cam.area === k))); }
 function place() { cv.style.transform = `translate(${cam.x}px,${cam.y - N.OH * cam.k}px) scale(${cam.k})`; placePop(); const q = cam.k * devicePixelRatio, soft = q < 1.9 && Math.abs(q - 1) > .02 ? 'auto' : 'pixelated'; if (cv.style.imageRendering !== soft) cv.style.imageRendering = soft; }
 new ResizeObserver(() => { cam.ready = false; cam.area ? fitTo(N.AREAS[cam.area]) : cam.ready = true; place(); }).observe(stage);
@@ -68,15 +66,18 @@ const ORDER = GROUPS.flatMap(q => q[2]);
 function choose(id, b, move = true) { ui.sel = id; ui.marks = null; ui.selBox = b || null; ui.good = undefined; if (move) look(home(id)); if (tab !== 'read') { tab = 'read'; tabs(); } render(); }
 function setScene(id, over) { leaveGuide(); a = P.scene(id, over); ui.page = null; ui.range = { takeoff: 20, final: 20, approach: 20, cruise: 80, cold: 20 }[id] || 40; frozen = false; rate = 1; closePop(); stick(0, 0); a.brakePedal = 0; }
 const soundBtn = () => { const b = btn(t('sound'), () => { S.set(!S.isOn()); store.set('sound', S.isOn() ? 'on' : 'off'); tabs(); }, S.isOn()); b.setAttribute('aria-pressed', S.isOn()); return b; };
-function tabs() { $('#tabs').replaceChildren(...['guide', 'read', 'fly', 'test'].map(k => { const b = btn(t(k), () => go(k), tab === k); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', tab === k); return b; })); $('#lang').replaceChildren(...['EN', 'PT'].map((s, i) => btn(s, () => { L = i; store.set('lang', i ? 'pt' : 'en'); all(); }, L === i)), soundBtn()); document.documentElement.lang = L ? 'pt-BR' : 'en'; }
+function tabs() { $('#tabs').replaceChildren(...['guide', 'read', 'fly', 'test'].map(k => { const b = btn(t(k), () => go(k), tab === k); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', tab === k); return b; })); $('#lang').replaceChildren(...['EN', 'PT'].map((s, i) => btn(s, () => { L = i; store.set('lang', i ? 'pt' : 'en'); all(); }, L === i)), soundBtn()); $('#planes').replaceChildren(...PLANES.map(([k, n]) => { const b = btn(n, () => { if (k !== PLANE) fly2(k); }, k === PLANE); b.setAttribute('aria-pressed', k === PLANE); return b; })); document.documentElement.lang = L ? 'pt-BR' : 'en'; }
 function leaveGuide() { if (G) { G = null; ui.marks = null; rate = 1; ui.good = undefined; } }
 function go(k) { if (tab === 'test') { quiz = null; frozen = false; if (solo) endSolo(); } if (k === 'fly' || k === 'test') { if (G) frozen = false; leaveGuide(); } if (G) frozen = k === 'read'; closePop(); tab = k; ui.sel = null; ui.marks = null; ui.good = undefined; tabs(); if (k === 'guide' && step()) { show(); if (G.done) ui.good = true; } render(); }
 function render() { lights = []; vals = []; nowBox = null; side.replaceChildren(...(tab === 'guide' ? guideView() : tab === 'read' ? readView() : tab === 'fly' ? flyView() : testView()).flat().filter(Boolean)); side.scrollTop = 0; tickUi(); }
 const rates = () => [1, 4, 8, 16].map(n => mirror('×' + n, () => { rate = n; }, () => rate === n));
+// the same instrument in the other aircraft
+const fly2 = (plane, read) => { store.set('plane', plane); location.search = '?plane=' + plane + (read ? '&read=' + read : ''); };
+function twin(id) { if (!TWINS) { const q = WORDS[id].twin; return q && { to: 'a320', plane: 'A320', id: q[0], text: q[1][L] }; } const k = Object.keys(TWINS).find(k => TWINS[k].twin?.[0] === id), w = TWINS[k]; return w && { to: 'b738', plane: '737-800', id: k, text: `${w.name[L]}. ${w.what[L]}` }; }
 function readView() {
   const id = ui.sel; if (!id) return [el('p', {}, t('intro')), el('h3', {}, t('colours')), el('div', { className: 'cols' }, COLOURS.flatMap(([c, s]) => { const i = el('i'); i.style.background = { green: '#40e848', cyan: '#38d0f8', mag: '#f868f0', white: '#ecece8', yel: '#ffe830', amber: '#ffa020', red: '#ff3828' }[c]; return [i, el('span', {}, s[L])]; })), GROUPS.map(([, n, ids]) => [el('h3', {}, n[L]), el('div', { className: 'list' }, ids.map(i => btn(WORDS[i].name[L], () => choose(i))))]).flat(), el('p', { className: 'hint legal' }, t('legal'))];
   const w = WORDS[id], i = ORDER.indexOf(id), out = [el('div', { className: 'row' }, btn('‹ ' + t('back'), () => { ui.sel = null; render(); }), btn(t('next') + ' ›', () => choose(ORDER[(i + 1) % ORDER.length]))), el('h2', { style: 'margin-top:18px' }, w.name[L]), el('p', {}, w.what[L])]; if (w.now) { nowBox = el('p', { className: 'now' }); out.push(el('h3', {}, t('now')), nowBox); }
-  out.push(el('h3', {}, t('how')), el('ul', { className: 'how' }, w.read[L].map(s => el('li', {}, s)))); const b = tries(id); if (b.length) out.push(el('h3', {}, t('use')), el('div', { className: 'row' }, b)); if (w.see) out.push(el('h3', {}, t('see')), el('div', { className: 'row' }, btn(SCENE_NAMES[w.see][0][L], () => setScene(w.see)))); return out;
+  out.push(el('h3', {}, t('how')), el('ul', { className: 'how' }, w.read[L].map(s => el('li', {}, s)))); const b = tries(id); if (b.length) out.push(el('h3', {}, t('use')), el('div', { className: 'row' }, b)); const tw = twin(id); if (tw) out.push(el('h3', {}, `${t('other')} ${tw.plane}`), el('p', {}, tw.text), el('div', { className: 'row gap' }, btn(t('goSee') + ' ›', () => fly2(tw.to, tw.id)))); if (w.see) out.push(el('h3', {}, t('see')), el('div', { className: 'row' }, btn(SCENE_NAMES[w.see][0][L], () => setScene(w.see)))); return out;
 }
 let pad = null;
 function stick(x, y) { a.stick.x = x; a.stick.y = y; if (pad) { pad.style.left = 50 + x * 40 + '%'; pad.style.top = 50 + y * 40 + '%'; } }
@@ -87,15 +88,15 @@ function padBox(brake) {
 function brakeBtn() { const b = btn(t('brakes'), () => {}); b.style.marginTop = '8px'; b.addEventListener('pointerdown', e => { b.setPointerCapture(e.pointerId); a.brakePedal = 1; }); for (const k of ['pointerup', 'pointercancel']) b.addEventListener(k, () => { a.brakePedal = 0; }); return b; }
 function flyView() {
   const ctl = (n, ...k) => el('div', { className: 'ctl' }, el('span', {}, n), el('div', { className: 'row' }, k.flat())), val = f => { const e = el('span', { className: 'val' }); vals.push([e, f]); return e; };
-  const knobs = [['spd', 'fcuspd', () => a.fcu.mspd ? '---' : a.fcu.mach ? '.' + a.fcu.spd : a.fcu.spd], ['hdg', 'fcuhdg', () => a.fcu.mhdg ? '---' : String(a.fcu.hdg).padStart(3, '0')], ['alt', 'fcualt', () => a.fcu.alt], ['vs', 'fcuvs', () => a.fcu.vsOpen ? a.fcu.vs : '-----']].map(([n, id, v]) => { const ten = PICKS[id].some(q => q.id === '−10'); return ctl(t(n), picks(id, ten ? '−10' : '−'), val(v), picks(id, ten ? '+10' : '+'), picks(id, 'push', 'pull')); });
+  const knobs = kit.knobs.map(([n, id, v, lo, hi]) => ctl(t(n), picks(id, ...lo), val(() => v(a)), picks(id, ...hi)));
   const fr = btn('', () => { frozen = !frozen; tickUi(); }); vals.push([fr, () => frozen ? t('resume') : t('freeze')]);
-  return [el('p', { className: 'hint' }, t('flyIntro')), el('h3', {}, t('situation')), el('div', { className: 'scenes' }, Object.keys(SCENE_NAMES).map(k => btn(SCENE_NAMES[k][0][L], () => { setScene(k); render(); }, a.id === k))), a.id && el('p', { className: 'note' }, SCENE_NAMES[a.id][1][L]), el('div', { className: 'row gap' }, fr, rates()), el('h3', {}, t('stick')), padBox(true), el('h3', {}, t('levers')), ctl(t('thrustL'), picks('thrust', 'REV', '0', 'less', 'more', 'CL', 'FLX/MCT', 'TOGA')), ctl(t('flapsL'), picks('flaps')), ctl(t('gearL'), picks('gearlever')), ctl(t('brakeL'), picks('spdbrk')), el('h3', {}, t('autopilot')), ctl('', taps('ap1', 'ap2', 'athr', 'appr')), knobs];
+  return [el('p', { className: 'hint' }, t('flyIntro')), el('h3', {}, t('situation')), el('div', { className: 'scenes' }, Object.keys(SCENE_NAMES).map(k => btn(SCENE_NAMES[k][0][L], () => { setScene(k); render(); }, a.id === k))), a.id && el('p', { className: 'note' }, SCENE_NAMES[a.id][1][L]), el('div', { className: 'row gap' }, fr, rates()), el('h3', {}, t('stick')), padBox(true), el('h3', {}, t('levers')), kit.levers.map(([n, ...q]) => ctl(t(n), picks(...q))), el('h3', {}, t('autopilot')), ctl('', taps(...kit.buttons)), knobs];
 }
 
 // ---- guide: one chapter at a time, one step at a time
 let G = null; const doneSet = new Set((store.get('done') || '').split(',').filter(Boolean)), step = () => G && G.c.steps[G.i];
 function openChapter(c, keep) {
-  if (!keep) { a = begin(c, ui); } G = { c, i: -1 }; tab = 'guide'; frozen = false; rate = 1; ui.page = null; ui.mode = 'ARC'; ui.range = c.flight ? 20 : 40; if (c.id === 'cruise') ui.range = 40; stick(0, 0); a.brakePedal = 0; tabs(); next();
+  if (!keep) { a = begin(c, ui); } G = { c, i: -1 }; tab = 'guide'; frozen = false; rate = 1; ui.page = null; ui.mode = kit.map; ui.range = c.flight ? 20 : 40; if (c.id === 'cruise') ui.range = 40; stick(0, 0); a.brakePedal = 0; tabs(); next();
 }
 function next() {
   G.i++; Object.assign(G, { held: 0, done: 0, auto: 0, wrong: null, waiting: false }); rate = 1; closePop(); ui.good = undefined; ui.sel = null; a.stick.x = a.stick.y = 0; a.brakePedal = 0; const s = step();
@@ -109,7 +110,7 @@ function finishStep() { if (G.done) return; G.done = performance.now(); ui.good 
 // called for every tick of the aeroplane, so that fast time stops at the right moment
 function watch(dt) { const s = step(); if (!s || G.done) return; if (G.auto) { assist(a, ui, s, G.auto === 1); G.auto = 2; } if (s.ready && G.waiting !== !s.ready(a)) { G.waiting = !s.ready(a); render(); } if (!s.ok) return; if (s.ok(a, ui)) { G.held += dt; if (G.held >= (s.hold || .25)) finishStep(); } else G.held = 0; }
 function guideView() {
-  if (!G) { const card = c => { const n = CHAPTERS.indexOf(c) + 1, b = btn('', () => openChapter(c)); b.replaceChildren(el('i', {}, doneSet.has(c.id) ? '✓' : n), el('b', {}, c.name[L]), el('span', {}, c.sum[L])); if (doneSet.has(c.id)) b.classList.add('done'); return b; }, sec = (k, f) => [el('h3', {}, t(k)), el('div', { className: 'chapters' }, CHAPTERS.filter(f).map(card))]; return [el('h2', {}, t('guide')), el('p', {}, t('guideIntro')), sec('basics', c => !c.flight && ['first', 'hand'].includes(c.id)), sec('flight', c => c.flight), sec('trouble', c => ['gen', 'fire'].includes(c.id)), el('p', { className: 'hint legal' }, t('legal'))]; }
+  if (!G) { const card = c => { const n = CHAPTERS.indexOf(c) + 1, b = btn('', () => openChapter(c)); b.replaceChildren(el('i', {}, doneSet.has(c.id) ? '✓' : n), el('b', {}, c.name[L]), el('span', {}, c.sum[L])); if (doneSet.has(c.id)) b.classList.add('done'); return b; }, sec = (k, f) => [el('h3', {}, t(k)), el('div', { className: 'chapters' }, CHAPTERS.filter(f).map(card))]; return [el('h2', {}, t('guide')), el('p', {}, t('guideIntro')), kit.G.SECTIONS.flatMap(([k, ids]) => sec(k, c => ids.includes(c.id))), el('p', { className: 'hint legal' }, t('legal'))]; }
   const c = G.c, s = step(), head = [el('div', { className: 'row' }, btn('‹ ' + t('chapters'), () => { leaveGuide(); ui.page = null; look('whole'); render(); }), btn(t('restart'), () => openChapter(c))), el('div', { className: 'dots', style: 'margin-top:14px' }, c.steps.map((_, i) => el('i', { className: i < G.i ? 'good' : i === G.i ? 'cur' : '' })))];
   if (!s) { const n = CHAPTERS[CHAPTERS.indexOf(c) + 1], go = n && btn(`${n.name[L]} ›`, () => openChapter(n, n.flight && c.flight)); return [head, el('h2', { style: 'margin-top:18px' }, t('chapterDone')), el('p', {}, n ? t(n.flight && c.flight ? 'sameFlight' : 'nextUp') : t('allDone')), el('div', { className: 'row gap' }, go || btn(t('test'), () => go2test()))]; }
   const out = [head, el('p', { className: 'count' }, `${c.name[L]} · ${G.i + 1}/${c.steps.length}`)];
@@ -125,7 +126,7 @@ const go2test = () => { leaveGuide(); go('test'); };
 
 // ---- test: a flight without help
 let solo = null; const soloDone = new Set((store.get('solo') || '').split(',').filter(Boolean));
-function startSolo(task) { quiz = null; solo = newRun(task, ui); a = solo.a; frozen = false; rate = 1; ui.page = null; ui.mode = 'ARC'; ui.range = 20; ui.sel = ui.marks = null; ui.good = undefined; stick(0, 0); a.brakePedal = 0; closePop(); look(task.pad ? 'front' : 'whole'); render(); }
+function startSolo(task) { quiz = null; solo = newRun(task, ui); a = solo.a; frozen = false; rate = 1; ui.page = null; ui.mode = kit.map; ui.range = 20; ui.sel = ui.marks = null; ui.good = undefined; stick(0, 0); a.brakePedal = 0; closePop(); look(task.pad ? 'front' : 'whole'); render(); }
 function endSolo() { solo = null; ui.marks = null; ui.page = null; ui.good = undefined; rate = 1; closePop(); stick(0, 0); a.brakePedal = 0; }
 function soloTick(dt) { if (!solo || solo.over || !judge(solo, a, dt)) return; if (!solo.hints) { soloDone.add(solo.task.id); store.set('solo', [...soloDone].join(',')); } rate = 1; ui.marks = null; render(); }
 function hint() { const i = solo.ok.findIndex((v, k) => !v && (solo.task.items[k].after === undefined || solo.seen[solo.task.items[k].after])); if (i < 0) return; solo.hints++; ui.marks = solo.task.items[i].spots.map(spot); focusOn(ui.marks); solo.hinted = i; }
@@ -139,11 +140,11 @@ function soloView() {
 
 // ---- test: ten questions
 function startQuiz(seed = Date.now()) { quiz = { list: round(seed), i: 0, marks: [], done: false }; ask(); }
-function ask() { const q = quiz.cur = quiz.list[quiz.i]; quiz.done = false; a = q.a; frozen = true; ui.page = q.page || null; ui.mode = 'ARC'; ui.range = 80; const w = P.toWp(a); if (w) ui.range = RANGES.find(r => r > w.nm * 1.1) || 320; ui.sel = null; ui.marks = null; ui.good = undefined; look(q.area || (q.ctl ? homeOf(q.ctl.map(k => ONE[k].b)) : q.kind === 'read' ? home(q.id) : 'whole')); render(); }
+function ask() { const q = quiz.cur = quiz.list[quiz.i]; quiz.done = false; a = q.a; frozen = true; ui.page = q.page || null; ui.mode = kit.map; ui.range = 80; const w = P.toWp(a); if (w) ui.range = RANGES.find(r => r > w.nm * 1.1) || 320; ui.sel = null; ui.marks = null; ui.good = undefined; look(q.area || (q.ctl ? homeOf(q.ctl.map(k => ONE[k].b)) : q.kind === 'read' ? home(q.id) : 'whole')); render(); }
 function settle(ok, given) { quiz.done = true; quiz.ok = ok; quiz.given = given; quiz.marks.push(ok); ui.good = ok; const c = quiz.cur.ctl; if (c) { ui.marks = c.map(spot); focusOn(ui.marks); } else if (quiz.cur.area) { ui.sel = null; look(quiz.cur.area); } else { ui.sel = quiz.cur.id; ui.selBox = null; look(home(quiz.cur.id)); } render(); }
 const answerFind = h => { const want = quiz.cur.id, ok = h.id === want || want === 'nd' && h.id === 'nd' || want === 'memo' && h.id === 'ewd'; settle(ok, WORDS[h.id].name); };
 function testView() {
-  if (solo) return soloView().filter(Boolean); const best = store.get('best'); if (!quiz) return [el('h2', {}, t('test')), el('p', {}, t('testIntro')), best && el('p', { className: 'note' }, `${t('best')}: ${best}/10`), el('div', { className: 'row gap' }, btn(t('start'), () => startQuiz())), el('h3', {}, t('solo')), el('p', { className: 'hint' }, t('soloIntro')), el('div', { className: 'chapters' }, TASKS.map((k, i) => { const b = btn('', () => startSolo(k)); b.replaceChildren(el('i', {}, soloDone.has(k.id) ? '✓' : i + 1), el('b', {}, k.name[L]), el('span', {}, k.sum[L])); if (soloDone.has(k.id)) b.classList.add('done'); return b; }))].filter(Boolean);
+  if (solo) return soloView().filter(Boolean); const best = store.get('best'); if (!quiz) return [el('h2', {}, t('test')), el('p', {}, t('testIntro')), best && el('p', { className: 'note' }, `${t('best')}: ${best}/10`), el('div', { className: 'row gap' }, btn(t('start'), () => startQuiz())), el('h3', {}, t('solo')), el('p', { className: 'hint' }, t(TASKS.length ? 'soloIntro' : 'noSolo')), el('div', { className: 'chapters' }, TASKS.map((k, i) => { const b = btn('', () => startSolo(k)); b.replaceChildren(el('i', {}, soloDone.has(k.id) ? '✓' : i + 1), el('b', {}, k.name[L]), el('span', {}, k.sum[L])); if (soloDone.has(k.id)) b.classList.add('done'); return b; }))].filter(Boolean);
   if (quiz.i >= quiz.list.length) { const n = quiz.marks.filter(Boolean).length; if (n > (+best || 0)) store.set('best', n); const miss = [...new Set(quiz.list.filter((_, i) => !quiz.marks[i]).map(q => q.id))]; return [el('h2', {}, t('score')), el('p', { className: 'big' }, `${n}/10`), miss.length ? el('h3', {}, t('study')) : null, el('div', { className: 'list' }, miss.map(i => btn(WORDS[i].name[L], () => { quiz = null; frozen = false; choose(i); }))), el('div', { className: 'row gap' }, btn(t('again'), () => startQuiz()))]; }
   const q = quiz.cur, out = [el('div', { className: 'dots' }, quiz.list.map((_, i) => el('i', { className: i < quiz.marks.length ? quiz.marks[i] ? 'good' : 'bad' : i === quiz.i ? 'cur' : '' }))), el('p', { className: 'q' }, q.q[L])];
   if (q.kind === 'find' || q.ctl) { if (!quiz.done) out.push(el('p', { className: 'hint' }, t('clickOn'))); } else out.push(el('div', { className: 'opts' }, q.options.map(o => { const b = btn(o[L], () => settle(o[0] === q.right[0], o)); if (quiz.done) { b.disabled = true; if (o[0] === q.right[0]) b.classList.add('good'); else if (o === quiz.given) b.classList.add('bad'); } return b; })));
@@ -170,4 +171,5 @@ function frame(now) {
 function all() { tabs(); drawAreas(); render(); }
 S.set(store.get('sound') !== 'off'); for (const k of ['pointerdown', 'keydown']) addEventListener(k, S.wake, true); document.addEventListener('visibilitychange', () => S.rest(document.hidden));
 drawAreas(); all(); look('whole'); place(); requestAnimationFrame(frame);
-window.cockpit = { S, solo: id => { go('test'); startSolo(TASKS.find(k => k.id === id)); }, get run() { return solo; }, chapters: CHAPTERS, open: id => openChapter(CHAPTERS.find(c => c.id === id)), get guide() { return G; }, press, reach, CONTROLS, set rate(v) { rate = v; }, get a() { return a; }, ui, scene: setScene, choose, go, quiz: startQuiz, get q() { return quiz; }, look, set frozen(v) { frozen = v; }, cam };
+if (WORDS[ask0.get('read')]) choose(ask0.get('read')); if (ask0.get('read')) history.replaceState(null, '', '?plane=' + PLANE);
+window.cockpit = { S, PLANE, solo: id => { go('test'); startSolo(TASKS.find(k => k.id === id)); }, get run() { return solo; }, chapters: CHAPTERS, open: id => openChapter(CHAPTERS.find(c => c.id === id)), get guide() { return G; }, press, reach, CONTROLS, set rate(v) { rate = v; }, get a() { return a; }, ui, scene: setScene, choose, go, quiz: startQuiz, get q() { return quiz; }, look, set frozen(v) { frozen = v; }, cam };

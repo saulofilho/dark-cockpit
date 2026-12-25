@@ -4,22 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DARK COCKPIT</title>
-<meta name="description" content="Learn to read an airliner cockpit. A working pixel-art cockpit of the Airbus A320, with a guide that takes you from dark to landing.">
+<meta name="description" content="Learn to read an airliner cockpit. Working pixel-art cockpits of the Airbus A320 and the Boeing 737-800, with a guide that waits for you.">
 <meta property="og:title" content="DARK COCKPIT">
-<meta property="og:description" content="A working A320 cockpit in pixel art, and a guide from cold and dark to landing.">
+<meta property="og:description" content="Working A320 and 737-800 cockpits in pixel art, with a guide that waits for you.">
 <meta property="og:image" content="https://saulofilho.github.io/dark-cockpit/media/card.png">
 <link rel="icon" href="favicon.svg">
 <link rel="stylesheet" href="src/style.css">
 </head>
 <body>
 <header>
-  <h1>DARK COCKPIT</h1><p class="type">Airbus A320</p>
+  <h1>DARK COCKPIT</h1><div class="planes" id="planes" role="group" aria-label="Aircraft"></div>
   <nav id="tabs" role="tablist"></nav>
   <div class="lang" id="lang"></div>
 </header>
 <main>
   <section id="stage" aria-label="Cockpit panel">
-    <canvas id="c" width="1360" height="1635" tabindex="0" aria-label="A320 cockpit panel"></canvas>
+    <canvas id="c" width="1360" height="1635" tabindex="0" aria-label="Cockpit panel"></canvas>
     <div id="areas"></div>
     <div id="tip" hidden></div>
     <div id="pop" hidden></div>

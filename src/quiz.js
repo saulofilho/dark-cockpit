@@ -37,10 +37,10 @@ FACTS.push(
   ['ovhyd', ['How many separate hydraulic systems does the A320 have?', 'Quantos sistemas hidráulicos separados tem o A320?'], [both3('3'), both3('1'), both3('2'), both3('5')], ['Green, blue and yellow. It can fly on any one of them.', 'Verde, azul e amarelo. Ele voa com qualquer um deles.'], 'cruise'],
 );
 function both3(s) { return [s, s]; }
-const both = s => [String(s), String(s)];
+export const both = s => [String(s), String(s)];
 export function makeRand(seed) { let s = seed >>> 0 || 1; return () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-const pick = (r, a) => a[Math.floor(r() * a.length)];
-function shuffle(r, a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+export const pick = (r, a) => a[Math.floor(r() * a.length)];
+export function shuffle(r, a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 // numbers near the truth, never equal to it, never closer than the eye can tell
 export function near(r, v, gap, lo, hi, fmt = both) { const set = new Set([v]); let k = 0; while (set.size < 4) { const c = v + (Math.floor(r() * 7) - 3) * gap; if (c >= lo && c <= hi || ++k > 200) set.add(k > 200 ? v + set.size * gap : c); } return [...set].map(fmt); }
 const ft = v => [v.toLocaleString('en-US') + ' ft', v.toLocaleString('pt-BR') + ' pés'], kt = v => both(v + ' kt'), dg = v => both(String((v % 360 + 360) % 360).padStart(3, '0') + '°'), pc = v => both(v + '%');

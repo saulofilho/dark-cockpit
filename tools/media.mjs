@@ -12,3 +12,5 @@ a = P.scene('approach'); const f = []; let t = 0; for (let i = 0; i < 400 && !(a
 console.log('frames', f.length); ff(Buffer.concat(f), '888x452', ['-vf', 'split[a][b];[a]palettegen=max_colors=48:stats_mode=full[p];[b][p]paletteuse=dither=none:diff_mode=rectangle'], 'approach.gif');
 // the ceiling, with everything normal: dark
 a = P.run(P.scene('final'), 8); N.draw(a, { ...ui, over: true }); ff(Buffer.from(N.top.buffer), `${W}x${N.OH}`, ['-frames:v', '1', '-vf', 'crop=900:650:230:0'], 'overhead.png');
+// the 737, on final
+{ const Q = await import('../src/b738/plane.js'), M = await import('../src/b738/panel.js'); M.paint(); M.draw(Q.run(Q.scene('final'), 8), { mode: 'MAP', range: 20, page: null, now: 0 }); ff(crop(0, 0, W, 985), `${W}x985`, ['-frames:v', '1'], 'panel-737.png'); }

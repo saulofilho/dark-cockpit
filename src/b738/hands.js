@@ -1,0 +1,25 @@
+// Everything a hand can reach in the 737. Buttons and switches act at once; knobs and levers offer a few moves.
+import * as P from './plane.js';
+import { HOT, boxOf } from './panel.js';
+import { RANGES, NDMODES } from './screens.js';
+export const MOVES = { std: ['STD: push', 'STD: apertar'], arm: ['Arm', 'Armar'], more: ['More', 'Mais'], less: ['Less', 'Menos'], noseup: ['Nose up', 'Nariz p/ cima'], nosedown: ['Nose down', 'Nariz p/ baixo'], pullh: ['Pull / push back', 'Puxar / devolver'], turn: ['Turn: fire the bottle', 'Girar: soltar o extintor'] };
+const L = (id, what, how, on) => ({ id: String(id), f: a => P.act(a, what, how), on }), U = (id, f, on) => ({ id: String(id), f, on }), steps = (what, ns) => ns.map(n => L((n < 0 ? '−' : '+') + Math.abs(n), what, n));
+export const PICKS = {
+  mcpspd: [...steps('spd', [-10, -1, 1, 10]), L('C/O', 'co')], mcphdg: steps('hdg', [-10, -1, 1, 10]), course: steps('crs', [-10, -1, 1, 10]), mcpalt: steps('alt', [-1000, -100, 100, 1000]), mcpvs: steps('wheel', [-5, -1, 1, 5]), baro: [...steps('baro', [-1, 1]), L('std', 'baro', 'std', a => a.std)],
+  ndmode: NDMODES.map(m => U(m, (a, ui) => { ui.mode = m; }, (a, ui) => ui.mode === m)), ndrange: RANGES.map(r => U(r, (a, ui) => { ui.range = r; }, (a, ui) => ui.range === r)),
+  gearlever: P.GEAR.map((g, i) => L(g, 'gear', i, a => a.gearLever === i)), autobrk: P.BRAKES.map(b => L(b, 'abrk', b, a => a.abrk === b)), flaps: P.CONF.map((c, i) => L(c.name, 'flaps', i, a => a.flapLever === i)),
+  thrust: [L('REV', 'lever', -20, a => a.lever < 0), L('IDLE', 'lever', 0, a => a.lever === 0), U('less', a => P.act(a, 'lever', a.lever - 2)), U('more', a => P.act(a, 'lever', a.lever + 2)), L('40% N1', 'lever', P.leverFor(40)), L('TO/GA', 'toga'), L('A/T OFF', 'atoff')],
+  speedbrake: [L('DOWN', 'spdbrk', 0, a => !a.spd && !a.spdArm), L('arm', 'spdbrk', 'arm', a => a.spdArm), L('50%', 'spdbrk', .35, a => a.spd === .35), L('FLIGHT', 'spdbrk', .6, a => a.spd === .6), L('UP', 'spdbrk', 1, a => a.spd === 1)],
+  trimsw: [L('noseup', 'trim', 1), L('nosedown', 'trim', -1)], fire1: [L('pullh', 'handle', 0, a => a.pulled[0]), L('turn', 'bottle')], fire2: [L('pullh', 'handle', 1, a => a.pulled[1]), L('turn', 'bottle')],
+};
+export const CONTROLS = [], ONE = {};
+const add = (id, lesson, name, b, tap, on) => { const c = { id, lesson, name, b, tap, on, picks: tap ? null : PICKS[id] }; CONTROLS.push(c); ONE[id] ||= c; }, T = (what, how) => a => P.act(a, what, how), each = (id, f) => HOT.filter(h => h.id === id).forEach(h => f(h.b));
+for (const id of ['mcpspd', 'mcphdg', 'course', 'mcpalt', 'mcpvs', 'baro', 'ndmode', 'ndrange', 'gearlever', 'autobrk', 'flaps', 'thrust', 'speedbrake', 'trimsw']) each(id, b => add(id, id, null, b));
+for (const [id, name, tap, on] of [['n1btn', 'N1', T('n1'), a => a.at === 'N1'], ['speedbtn', 'SPEED', T('speed'), a => a.at === 'MCP SPD'], ['lvlchg', 'LVL CHG', T('lvlchg'), a => a.vert === 'MCP SPD'], ['vnav', 'VNAV', T('vnav'), a => a.vert.startsWith('VNAV')], ['hdgsel', 'HDG SEL', T('hdgsel'), a => a.lat === 'HDG SEL'], ['lnav', 'LNAV', T('lnav'), a => a.lat === 'LNAV'], ['vorloc', 'VOR LOC', T('vorloc'), a => a.lat === 'VOR/LOC'], ['app', 'APP', T('app'), a => a.armVert.includes('G/S') || a.vert === 'G/S'], ['althld', 'ALT HLD', T('althld'), a => a.vert === 'ALT HOLD'], ['atarm', 'A/T ARM', T('atarm'), a => a.atArm], ['fdsw', 'F/D', T('fd'), a => a.fd], ['disengage', 'DISENGAGE', T('apoff')], ['master', 'MASTER CAUTION', T('master')], ['firewarn', 'FIRE WARN', T('firecut')], ['parkbrk', 'PARKING BRAKE', T('park'), a => a.park]]) each(id, b => add(id, id, name, b, tap, on));
+add('vsbtn', 'mcpvs', 'V/S', [720, 188, 28, 20], T('vs'), a => a.vert === 'V/S'); add('cmda', 'cmd', 'CMD A', [776, 134, 30, 20], T('cmd', 0), a => a.ap[0]); add('cmdb', 'cmd', 'CMD B', [808, 134, 30, 20], T('cmd', 1), a => a.ap[1]);
+for (const [i, n] of ['ENG', 'SYS'].entries()) add('mfd' + n, 'mfd', 'MFD ' + n, [616 + i * 26, 280, 26, 22], (a, ui) => { ui.page = ui.page === n ? null : n; }, (a, ui) => ui.page === n);
+[0, 1].forEach(i => { add('start' + (i + 1), 'startlevers', 'ENGINE START LEVER ' + (i + 1), [i ? 668 : 624, 882, 40, 38], T('start', i), a => a.eng[i].on); add('fire' + (i + 1), 'firepanel', 'ENGINE FIRE ' + (i + 1), [i ? 718 : 602, 938, 40, 38]); });
+add('aplight', 'dislights', 'A/P DISENGAGE LIGHT', [330, 230, 26, 24], T('apoff')); add('atlight', 'dislights', 'A/T DISENGAGE LIGHT', [356, 230, 26, 24], a => { a.atWarn = false; }); add('horncut', 'thrust', 'HORN CUTOUT', [742, 776, 20, 24], T('horncut'));
+export const reach = (x, y) => CONTROLS.filter(({ b }) => x >= b[0] && y >= b[1] && x < b[0] + b[2] && y < b[1] + b[3]).sort((p, q) => p.b[2] * p.b[3] - q.b[2] * q.b[3])[0];
+export const forLesson = id => { const l = { nd: ['ndmode', 'ndrange'], lower: ['mfd'], trimwheel: ['trimsw'], sixpack: ['master'], yoke: ['trimsw', 'disengage'], fma: ['cmd'] }[id] || [id], seen = new Set(); return CONTROLS.filter(c => l.includes(c.lesson) && !seen.has(c.id) && seen.add(c.id)); };
+export { boxOf };
