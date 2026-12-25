@@ -2,9 +2,9 @@
 
 ![The A320 panel in pixel art, on final approach](media/card.png)
 
-Learn to read an airliner cockpit. A pixel-art panel of the Airbus A320 where
-every needle is alive: click it, fly it, then test yourself. In the browser, in
-English and Portuguese.
+A working Airbus A320 cockpit in pixel art, made for learning. A guide takes you
+from a dark, parked aeroplane to a landing and back to dark, one switch at a
+time. In the browser, in English and Portuguese.
 
 The name is an Airbus idea: when all is normal, the lights are out. If something
 is lit, it wants you to look. That is the first thing to learn here.
@@ -13,15 +13,44 @@ is lit, it wants you to look. That is the first thing to learn here.
 
 ## What you can do
 
-- **Read**: click anything on the panel. You get what it is, how to read it,
-  and a sentence about what it shows right now.
-- **Fly**: nine situations, from takeoff to an engine failure. Use the stick,
-  the levers and the autopilot, and watch the instruments answer.
+- **Guide**: twelve chapters. Each step marks a control in yellow, says what to
+  do and why, waits for you, and checks the aeroplane itself. "Do it for me"
+  shows the move when you are stuck.
+- **Read**: click anything. You get what it is, how to read it, and a sentence
+  about what it shows right now.
+- **Fly**: twelve situations with no teacher, from cold and dark to an engine
+  fire. Click any control on the panel to use it.
 - **Test**: ten questions a round. Find the instrument, read the value, or say
-  what a colour means. A wrong answer takes you to the instrument.
+  what a colour means.
 
-Drag to move, wheel or pinch to zoom. Arrow keys are the stick (down pulls the
-nose up). Escape goes back to the whole panel.
+### The guide
+
+| Chapter | You learn to |
+| --- | --- |
+| First look | read the flight display, give the autopilot three orders |
+| By hand | turn, level and climb with the stick |
+| Waking it up | bring in batteries, ground power, APU, inertial units, fuel pumps |
+| Telling it where to go | type the route, weights and takeoff speeds into the MCDU |
+| Starting the engines | start both and watch the four numbers that matter |
+| To the runway | taxi, brake, run the configuration test |
+| Takeoff | rotate at 141 kt, raise the gear, hand over to the autopilot |
+| Climb, cruise, descent | set the altimeter, watch the systems, start down in time |
+| Approach and landing | slow in steps, catch the ILS, land with both autopilots |
+| Back to dark | shut everything down in the right order |
+| A light comes on / Engine fire | read a warning, follow its lines, confirm |
+
+"Waking it up" to "Back to dark" are one flight. Finish a chapter and the next one goes
+on with the same aeroplane; open one directly and the part before it is flown
+for you.
+
+![The overhead panel with the engines running](media/overhead.png)
+
+### Hands
+
+Buttons and switches act on a click. Knobs and levers open a small menu: turn,
+push, pull. Drag to move, wheel or pinch to zoom. Arrow keys are the stick (down
+pulls the nose up), B is the brakes, and your keyboard types into the MCDU when
+it fills the view. Escape goes back to the whole panel.
 
 ![The whole panel](media/panel.png)
 
@@ -35,7 +64,8 @@ python3 -m http.server 9493
 
 `npm test` flies the aeroplane without a browser: known values, the limits the
 computers enforce, 48 automatic landings with wind from every side, every
-sentence in both languages, and 60 rounds of questions.
+control, every sentence in both languages, 60 rounds of questions, and the whole
+guide twice, through the same controls you click.
 
 `node tools/media.mjs` redraws the pictures above (needs ffmpeg).
 
@@ -49,17 +79,32 @@ simplified model of an A320 with CFM56 engines at about 64 tonnes: speeds, fuel
 and thrust are close to real ones, but they are not performance data. The
 runway, the ILS and the waypoints are invented.
 
-Simplified or left out: no overhead panel, no typing on the MCDU, no ROSE VOR,
-no weather or traffic on the map, no EXPED. The altimeter knob changes the
-label only. The brake gauge moves in normal braking so you can see it. The
-system display has six of its pages. The first officer's screens copy the
-captain's. Both thrust levers move together.
+Shorter than life: the APU starts in about 30 seconds, the inertial units align
+in 45 seconds (several minutes in reality), an engine starts in about 30.
+
+Simplified: electricity, hydraulics, air and fuel follow the real logic, with
+round numbers. The aeroplane is parked on a taxiway just before the runway and
+is shut down where it stops. On the ground it follows the centre line by itself.
+The MCDU knows one route, a circuit back to the same runway; INIT, F-PLN, PERF,
+PROG and RAD NAV work, and the MCDU can fill in the weights. The first officer's
+screens copy the captain's. Both thrust levers move together, except in the
+engine fire. The altimeter knob changes the label only. The brake gauge moves in
+normal braking so you can see it.
+
+Drawn but not working: cabin pressure, cargo, ventilation, wipers, oxygen masks,
+evacuation, flight control computers, radio panels, EXPED, and the ECAM pages
+PRES, STS and COND. Not there: ROSE VOR, weather, traffic, sound, radio calls.
+Anti-ice lights its memo and nothing else.
+
+The checklists are a teaching version, shorter than an airline's.
 
 ## Sources
 
 - [FlyByWire A32NX documentation](https://docs.flybywiresim.com/pilots-corner/a32nx/a32nx-briefing/):
-  displays, FCU, ECAM, gear, autobrake and flaps. It describes a simulator of
-  the A320neo.
+  displays, FCU, ECAM, overhead panel, system pages, MCDU, gear, autobrake and
+  flaps. It describes a simulator of the A320neo.
+- [FlyByWire beginner guide](https://docs.flybywiresim.com/pilots-corner/a32nx/a32nx-beginner-guide/overview/):
+  the order of the steps, from cold and dark to shutdown.
 - [How to read the A320 PFD](https://flyawaysimulation.com/ask/answers/airbus-a320-pfd-how-to-read/),
   Fly Away Simulation: mode names.
 - Photographs from Wikimedia Commons, used to place the instruments and not

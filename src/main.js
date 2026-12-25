@@ -2,34 +2,38 @@
 import { W, H, px } from './gfx.js';
 import * as P from './plane.js';
 import * as N from './panel.js';
-import { RANGES, NDMODES, PAGES } from './screens.js';
+import { RANGES } from './screens.js';
+import { CONTROLS, ONE, PICKS, MOVES, reach, forLesson } from './hands.js';
+import { CHAPTERS, assist, begin, spotsOf } from './guide.js';
+import { KEYS, key } from './mcdu.js';
 import { WORDS, GROUPS, UI, SCENE_NAMES, COLOURS } from './words.js';
 import { round } from './quiz.js';
 const $ = s => document.querySelector(s), store = { get: k => { try { return localStorage.getItem('darkcockpit.' + k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem('darkcockpit.' + k, v); } catch { /* private window */ } } };
-let L = store.get('lang') === 'pt' || !store.get('lang') && /^pt/i.test(navigator.language) ? 1 : 0, tab = 'read', a = P.scene('cruise'), frozen = false, quiz = null;
+let L = store.get('lang') === 'pt' || !store.get('lang') && /^pt/i.test(navigator.language) ? 1 : 0, tab = 'guide', a = P.scene('cruise'), rate = 1, frozen = false, quiz = null;
 const ui = { mode: 'ARC', range: 80, page: null, sel: null, selBox: null, good: undefined, now: 0 }, t = k => UI[k][L];
 const el = (tag, p = {}, ...kids) => { const e = document.createElement(tag); for (const k in p) k === 'on' ? Object.entries(p.on).forEach(([n, f]) => e.addEventListener(n, f)) : k in e && k !== 'list' ? e[k] = p[k] : e.setAttribute(k, p[k]); e.append(...kids.flat().filter(x => x !== null && x !== undefined && x !== false)); return e; };
 const btn = (label, f, on) => el('button', { type: 'button', className: on ? 'on' : '', on: { click: f } }, label);
 
 // ---- picture
 const cv = $('#c'), g = cv.getContext('2d'), img = new ImageData(new Uint8ClampedArray(px.buffer), W, H), stage = $('#stage');
-N.paint();
+N.paint(); const sky = new ImageData(new Uint8ClampedArray(N.top.buffer), W, N.OH);
 const cam = { x: 0, y: 0, k: 1, tx: 0, ty: 0, tk: 1, area: 'whole' }, calm = matchMedia('(prefers-reduced-motion: reduce)');
 const fitTo = ([x, y, w, h], pad = 14) => { const r = stage.getBoundingClientRect(), top = $('#areas').offsetHeight + 12, k = Math.min((r.width - pad * 2) / w, (r.height - pad - top) / h, 5); cam.tk = k; cam.tx = r.width / 2 - (x + w / 2) * k; cam.ty = (r.height + top - pad) / 2 - (y + h / 2) * k; if (calm.matches || !cam.ready) { cam.x = cam.tx; cam.y = cam.ty; cam.k = cam.tk; cam.ready = true; } };
 const look = area => { cam.area = area; fitTo(N.AREAS[area]); drawAreas(); };
-const home = id => { const b = N.boxOf(id); return Object.keys(N.AREAS).slice(1).find(k => { const q = N.AREAS[k]; return b[0] >= q[0] - 20 && b[1] >= q[1] - 20 && b[0] + b[2] <= q[0] + q[2] + 20 && b[1] + b[3] <= q[1] + q[3] + 20; }) || 'whole'; };
+const spot = id => id === 'overhead' ? N.AREAS.overhead : ONE[id]?.b || N.boxOf(id), inside = (b, q, m = 20) => b[0] >= q[0] - m && b[1] >= q[1] - m && b[0] + b[2] <= q[0] + q[2] + m && b[1] + b[3] <= q[1] + q[3] + m;
+const homeOf = bs => ['mcdu', 'captain', 'centre', 'shield', 'pedestal', 'front', 'overhead'].find(k => bs.every(b => inside(b, N.AREAS[k], k === 'mcdu' ? 8 : 20))) || 'whole', home = id => homeOf([spot(id)]);
 function drawAreas() { $('#areas').replaceChildren(...Object.keys(N.AREAS).map(k => btn(t(k), () => look(k), cam.area === k))); }
-function place() { cv.style.transform = `translate(${cam.x}px,${cam.y}px) scale(${cam.k})`; const q = cam.k * devicePixelRatio, soft = q < 1.9 && Math.abs(q - 1) > .02 ? 'auto' : 'pixelated'; if (cv.style.imageRendering !== soft) cv.style.imageRendering = soft; }
+function place() { cv.style.transform = `translate(${cam.x}px,${cam.y - N.OH * cam.k}px) scale(${cam.k})`; placePop(); const q = cam.k * devicePixelRatio, soft = q < 1.9 && Math.abs(q - 1) > .02 ? 'auto' : 'pixelated'; if (cv.style.imageRendering !== soft) cv.style.imageRendering = soft; }
 new ResizeObserver(() => { cam.ready = false; cam.area ? fitTo(N.AREAS[cam.area]) : cam.ready = true; place(); }).observe(stage);
 
 // ---- pointing: click selects, drag moves the picture, wheel or pinch zooms
 const pts = new Map(); let moved = 0, pinch = 0;
 const world = e => { const r = stage.getBoundingClientRect(); return [(e.clientX - r.left - cam.x) / cam.k, (e.clientY - r.top - cam.y) / cam.k]; };
-function zoom(f, cx, cy) { const k = Math.min(6, Math.max(.2, cam.tk * f)), q = k / cam.tk; cam.tx = cx - (cx - cam.tx) * q; cam.ty = cy - (cy - cam.ty) * q; cam.tk = k; Object.assign(cam, { x: cam.tx, y: cam.ty, k, area: null }); drawAreas(); place(); }
+function zoom(f, cx, cy) { const k = Math.min(6, Math.max(.12, cam.tk * f)), q = k / cam.tk; cam.tx = cx - (cx - cam.tx) * q; cam.ty = cy - (cy - cam.ty) * q; cam.tk = k; Object.assign(cam, { x: cam.tx, y: cam.ty, k, area: null }); drawAreas(); place(); }
 stage.addEventListener('wheel', e => { e.preventDefault(); const r = stage.getBoundingClientRect(); zoom(Math.exp(-e.deltaY * .002), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
 cv.addEventListener('pointerdown', e => { pts.set(e.pointerId, [e.clientX, e.clientY]); cv.setPointerCapture(e.pointerId); moved = pts.size > 1 ? 99 : 0; pinch = 0; });
 cv.addEventListener('pointermove', e => {
-  const o = pts.get(e.pointerId); if (!o) { const h = N.hit(...world(e)), tip = $('#tip'); tip.hidden = !h || tab === 'test'; if (h && tab !== 'test') { const r = stage.getBoundingClientRect(); tip.textContent = WORDS[h.id].name[L]; tip.style.left = Math.min(e.clientX - r.left + 14, r.width - tip.offsetWidth - 6) + 'px'; tip.style.top = Math.max(4, e.clientY - r.top - 34) + 'px'; } return; }
+  const o = pts.get(e.pointerId); if (!o) { const w = world(e), c = tab === 'read' ? null : reach(...w), h = N.hit(...w), tip = $('#tip'); tip.hidden = !h || tab === 'test'; if (h && tab !== 'test') { const r = stage.getBoundingClientRect(); tip.textContent = c?.name || WORDS[h.id].name[L]; tip.style.left = Math.min(e.clientX - r.left + 14, r.width - tip.offsetWidth - 6) + 'px'; tip.style.top = Math.max(4, e.clientY - r.top - 34) + 'px'; } return; }
   const dx = e.clientX - o[0], dy = e.clientY - o[1]; pts.set(e.pointerId, [e.clientX, e.clientY]);
   if (pts.size === 2) { const [p, q] = [...pts.values()], d = Math.hypot(p[0] - q[0], p[1] - q[1]), r = stage.getBoundingClientRect(); if (pinch) zoom(d / pinch, (p[0] + q[0]) / 2 - r.left, (p[1] + q[1]) / 2 - r.top); pinch = d; return; }
   moved += Math.hypot(dx, dy); if (moved > 6) { cam.tx = cam.x += dx; cam.ty = cam.y += dy; if (cam.area) { cam.area = null; drawAreas(); } place(); }
@@ -37,39 +41,35 @@ cv.addEventListener('pointermove', e => {
 const up = e => { if (!pts.has(e.pointerId)) return; pts.delete(e.pointerId); pinch = 0; if (e.type === 'pointerup' && moved <= 6 && !pts.size) press(...world(e)); };
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('pointerleave', () => { $('#tip').hidden = true; });
 function press(x, y) {
-  const h = N.hit(x, y); if (tab === 'test') { if (quiz?.cur?.kind === 'find' && !quiz.done && h) answerFind(h); return; } if (!h) return;
-  if (h.id === 'ecp') { const i = N.ECP.findIndex((_, k) => { const b = N.ecpBox(k); return x >= b[0] && y >= b[1] && x < b[0] + b[2] && y < b[1] + b[3]; }); if (i >= 0) ecpKey(N.ECP[i][1]); }
-  choose(h.id, h.b, false);
+  const h = N.hit(x, y); if (tab === 'test') { if (quiz?.cur?.kind === 'find' && !quiz.done && h) answerFind(h); return; }
+  const c = reach(x, y); if (tab === 'read') { if (c?.lesson === 'ecp') c.tap(a, ui); if (h) choose(h.id, h.b, false); return; }
+  // flying: a click is a hand on the control
+  if (c?.tap) { closePop(); c.tap(a, ui); settleNow(); } else if (c) openPop(c); else if (h) openPop({ id: h.id, lesson: h.id, b: h.b, picks: [] }); else closePop();
 }
-const ecpKey = id => { if (id === 'CLR') P.act(a, 'master'); else if (PAGES.includes(id)) ui.page = ui.page === id ? null : id; };
+const settleNow = () => { if (frozen) P.step(a, 1e-4); tickUi(); };
 
-// ---- what each control can do, as buttons
-const lamp = (label, what, how, on) => ({ label, f: () => P.act(a, what, how), on });
-const TRY = {
-  fcuspd: () => [lamp('−10', 'spd', -10), lamp('+10', 'spd', 10), lamp(t('push'), 'spd', 'push'), lamp(t('pull'), 'spd', 'pull'), lamp('SPD/MACH', 'spdmach')],
-  fcuhdg: () => [lamp('−10°', 'hdg', -10), lamp('+10°', 'hdg', 10), lamp(t('push'), 'hdg', 'push'), lamp(t('pull'), 'hdg', 'pull')],
-  fcualt: () => [lamp('−', 'alt', -1), lamp('+', 'alt', 1), lamp(t('push'), 'alt', 'push'), lamp(t('pull'), 'alt', 'pull'), lamp('100 / 1000', 'alt', 'step')],
-  fcuvs: () => [lamp('−', 'vs', -5), lamp('+', 'vs', 5), lamp(t('push'), 'vs', 'push'), lamp(t('pull'), 'vs', 'pull')],
-  ap: () => [lamp('AP1', 'ap1', 0, () => a.ap[0]), lamp('AP2', 'ap2', 0, () => a.ap[1])], athrbtn: () => [lamp('A/THR', 'athr', 0, () => a.athr)], loc: () => [lamp('LOC', 'loc')], appr: () => [lamp('APPR', 'appr')],
-  baro: () => [lamp('−', 'baro', -1), lamp('+', 'baro', 1), lamp(t('push'), 'baro', 'push'), lamp(t('pull'), 'baro', 'pull')], fdls: () => [lamp('FD', 'fd', 0, () => a.fd), lamp('LS', 'ls', 0, () => a.ls)], ilsdev: () => [lamp('LS', 'ls', 0, () => a.ls)],
-  ndmode: () => NDMODES.map(m => ({ label: m, f: () => { ui.mode = m; }, on: () => ui.mode === m })), ndrange: () => RANGES.map(r => ({ label: r, f: () => { ui.range = r; }, on: () => ui.range === r })),
-  ecp: () => [...PAGES.filter(p => p !== 'CRUISE').map(p => ({ label: p, f: () => ecpKey(p), on: () => ui.page === p })), { label: 'CLR', f: () => ecpKey('CLR') }], master: () => [lamp('MASTER', 'master')],
-  gearlever: () => [lamp(t('up'), 'gear', 0, () => !a.gearDown), lamp(t('down'), 'gear', 1, () => a.gearDown)], autobrk: () => ['LO', 'MED', 'MAX'].map(m => lamp(m, 'abrk', m, () => a.abrk === m)),
-  thrust: () => [['REV', -20], ['0', 0], ['CL', 25], ['MCT', 35], ['TOGA', 45]].map(([n, v]) => lamp(n, 'lever', v, () => a.lever === v)), flaps: () => ['0', '1', '2', '3', 'FULL'].map((n, i) => lamp(n, 'flaps', i, () => a.flapLever === i)),
-  spdbrk: () => [lamp('0', 'spdbrk', 0, () => !a.spd && !a.spdArm), lamp('1/2', 'spdbrk', .5, () => a.spd === .5), lamp('FULL', 'spdbrk', 1, () => a.spd === 1), lamp(t('arm'), 'spdbrk', 'arm', () => a.spdArm)], engmaster: () => [0, 1].map(i => lamp('ENG ' + (i + 1), 'eng', i, () => a.eng[i].on && !a.eng[i].fail)), parkbrk: () => [lamp('PARK BRK', 'park', 0, () => a.park)],
-};
-TRY.nd = () => [...TRY.ndmode(), ...TRY.ndrange()]; TRY.sd = TRY.ecp;
+// ---- the little menu that opens beside a knob or a lever
+let pop = null; const popEl = $('#pop'), moveName = id => MOVES[id]?.[L] ?? id;
+function openPop(c) { pop = c; const read = btn(t('readIt'), () => { const w = WORDS[c.lesson]; read.replaceWith(el('p', { className: 'hint' }, w.what[L])); placePop(); }); popEl.replaceChildren(el('b', {}, c.name || WORDS[c.lesson].name[L]), el('div', { className: 'row' }, c.picks.map(q => pick(q)), read)); popEl.hidden = false; $('#tip').hidden = true; placePop(); tickUi(); }
+function closePop() { pop = null; popEl.hidden = true; }
+function placePop() { if (!pop) return; const r = stage.getBoundingClientRect(), [x, y, w, h] = pop.b, W0 = popEl.offsetWidth, H0 = popEl.offsetHeight, px0 = cam.x + (x + w / 2) * cam.k - W0 / 2, below = cam.y + (y + h) * cam.k + 8, above = cam.y + y * cam.k - H0 - 8; popEl.style.left = Math.max(6, Math.min(r.width - W0 - 6, px0)) + 'px'; popEl.style.top = Math.max(6, Math.min(r.height - H0 - 6, below + H0 < r.height - 6 ? below : above)) + 'px'; }
+
+// ---- buttons that mirror the controls
 let lights = [];
-const tries = id => (TRY[id]?.() || []).map(b => { const e = btn(String(b.label), () => { b.f(); if (!frozen) return tickUi(); P.step(a, 1e-4); tickUi(); }); if (b.on) lights.push([e, b.on]); return e; });
+const mirror = (label, f, on) => { const e = btn(label, () => { f(a, ui); settleNow(); }); if (on) lights.push([e, () => on(a, ui)]); return e; };
+const pick = q => mirror(moveName(q.id), q.f, q.on), picks = (id, ...ids) => PICKS[id].filter(q => !ids.length || ids.includes(q.id)).map(pick), taps = (...ids) => ids.map(id => mirror(ONE[id].name, ONE[id].tap, ONE[id].on));
+const tries = id => forLesson(id).flatMap(c => c.tap ? [mirror(c.name, c.tap, c.on)] : c.picks.map(pick));
 
 // ---- side column
 const side = $('#side'); let nowBox = null, vals = [];
 const ORDER = GROUPS.flatMap(q => q[2]);
-function choose(id, b, move = true) { ui.sel = id; ui.selBox = b || null; ui.good = undefined; if (move) look(home(id)); if (tab !== 'read') { tab = 'read'; tabs(); } render(); }
-function setScene(id, over) { a = P.scene(id, over); ui.page = null; ui.range = { takeoff: 20, final: 20, approach: 20, cruise: 80 }[id] || 40; frozen = false; stick(0, 0); }
-function tabs() { $('#tabs').replaceChildren(...['read', 'fly', 'test'].map(k => { const b = btn(t(k), () => go(k), tab === k); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', tab === k); return b; })); $('#lang').replaceChildren(...['EN', 'PT'].map((s, i) => btn(s, () => { L = i; store.set('lang', i ? 'pt' : 'en'); all(); }, L === i))); document.documentElement.lang = L ? 'pt-BR' : 'en'; }
-function go(k) { if (tab === 'test' && k !== 'test') { quiz = null; frozen = false; } tab = k; ui.sel = null; ui.good = undefined; tabs(); render(); }
-function render() { lights = []; vals = []; nowBox = null; side.replaceChildren(...(tab === 'read' ? readView() : tab === 'fly' ? flyView() : testView()).flat().filter(Boolean)); side.scrollTop = 0; tickUi(); }
+function choose(id, b, move = true) { ui.sel = id; ui.marks = null; ui.selBox = b || null; ui.good = undefined; if (move) look(home(id)); if (tab !== 'read') { tab = 'read'; tabs(); } render(); }
+function setScene(id, over) { leaveGuide(); a = P.scene(id, over); ui.page = null; ui.range = { takeoff: 20, final: 20, approach: 20, cruise: 80, cold: 20 }[id] || 40; frozen = false; rate = 1; closePop(); stick(0, 0); a.brakePedal = 0; }
+function tabs() { $('#tabs').replaceChildren(...['guide', 'read', 'fly', 'test'].map(k => { const b = btn(t(k), () => go(k), tab === k); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', tab === k); return b; })); $('#lang').replaceChildren(...['EN', 'PT'].map((s, i) => btn(s, () => { L = i; store.set('lang', i ? 'pt' : 'en'); all(); }, L === i))); document.documentElement.lang = L ? 'pt-BR' : 'en'; }
+function leaveGuide() { if (G) { G = null; ui.marks = null; rate = 1; ui.good = undefined; } }
+function go(k) { if (tab === 'test' && k !== 'test') { quiz = null; frozen = false; } if (k === 'fly' || k === 'test') { if (G) frozen = false; leaveGuide(); } if (G) frozen = k === 'read'; closePop(); tab = k; ui.sel = null; ui.marks = null; ui.good = undefined; tabs(); if (k === 'guide' && step()) { show(); if (G.done) ui.good = true; } render(); }
+function render() { lights = []; vals = []; nowBox = null; side.replaceChildren(...(tab === 'guide' ? guideView() : tab === 'read' ? readView() : tab === 'fly' ? flyView() : testView()).flat().filter(Boolean)); side.scrollTop = 0; tickUi(); }
+const rates = () => [1, 4, 8, 16].map(n => mirror('×' + n, () => { rate = n; }, () => rate === n));
 function readView() {
   const id = ui.sel; if (!id) return [el('p', {}, t('intro')), el('h3', {}, t('colours')), el('div', { className: 'cols' }, COLOURS.flatMap(([c, s]) => { const i = el('i'); i.style.background = { green: '#40e848', cyan: '#38d0f8', mag: '#f868f0', white: '#ecece8', yel: '#ffe830', amber: '#ffa020', red: '#ff3828' }[c]; return [i, el('span', {}, s[L])]; })), GROUPS.map(([, n, ids]) => [el('h3', {}, n[L]), el('div', { className: 'list' }, ids.map(i => btn(WORDS[i].name[L], () => choose(i))))]).flat(), el('p', { className: 'hint legal' }, t('legal'))];
   const w = WORDS[id], i = ORDER.indexOf(id), out = [el('div', { className: 'row' }, btn('‹ ' + t('back'), () => { ui.sel = null; render(); }), btn(t('next') + ' ›', () => choose(ORDER[(i + 1) % ORDER.length]))), el('h2', { style: 'margin-top:18px' }, w.name[L]), el('p', {}, w.what[L])]; if (w.now) { nowBox = el('p', { className: 'now' }); out.push(el('h3', {}, t('now')), nowBox); }
@@ -77,18 +77,51 @@ function readView() {
 }
 let pad = null;
 function stick(x, y) { a.stick.x = x; a.stick.y = y; if (pad) { pad.style.left = 50 + x * 40 + '%'; pad.style.top = 50 + y * 40 + '%'; } }
-function flyView() {
-  const ctl = (n, ...k) => el('div', { className: 'ctl' }, el('span', {}, n), el('div', { className: 'row' }, k.flat())), val = f => { const e = el('span', { className: 'val' }); vals.push([e, f]); return e; }, two = (id, i, j) => tries(id).slice(i, j);
+function padBox(brake) {
   pad = el('i'); const box = el('div', { className: 'pad' }, pad); let on = false; const mv = e => { const r = box.getBoundingClientRect(), c = v => Math.max(-1, Math.min(1, v)); a.demo = 0; stick(c(((e.clientX - r.left) / r.width - .5) * 2.5), c(((e.clientY - r.top) / r.height - .5) * 2.5)); }; box.addEventListener('pointerdown', e => { on = true; box.setPointerCapture(e.pointerId); mv(e); }); box.addEventListener('pointermove', e => on && mv(e)); for (const k of ['pointerup', 'pointercancel']) box.addEventListener(k, () => { on = false; stick(0, 0); });
-  const f = a.fcu, knobs = [['spd', 'fcuspd', () => f2(a).mspd ? '---' : f2(a).mach ? '.' + f2(a).spd : f2(a).spd], ['hdg', 'fcuhdg', () => f2(a).mhdg ? '---' : String(f2(a).hdg).padStart(3, '0')], ['alt', 'fcualt', () => f2(a).alt], ['vs', 'fcuvs', () => f2(a).vsOpen ? f2(a).vs : '-----']].map(([n, id, v]) => { const b = tries(id); return ctl(t(n), b[0], val(v), b[1], b[2], b[3]); });
-  const fr = btn('', () => { frozen = !frozen; tickUi(); }); vals.push([fr, () => frozen ? t('resume') : t('freeze')]);
-  return [el('h3', { style: 'margin-top:0' }, t('situation')), el('div', { className: 'scenes' }, Object.keys(SCENE_NAMES).map(k => btn(SCENE_NAMES[k][0][L], () => { setScene(k); render(); }, a.id === k))), a.id && el('p', { className: 'note' }, SCENE_NAMES[a.id][1][L]), el('div', { className: 'row gap' }, fr), el('h3', {}, t('stick')), el('div', { className: 'row', style: 'flex-wrap:nowrap;gap:14px' }, box, el('p', { className: 'hint' }, t('stickHint'))), el('h3', {}, t('levers')), ctl(t('thrustL'), two('thrust', 0, 5)), ctl(t('flapsL'), two('flaps', 0, 5)), ctl(t('gearL'), two('gearlever', 0, 2)), ctl(t('brakeL'), two('spdbrk', 0, 4)), el('h3', {}, t('autopilot')), ctl('', two('ap', 0, 2), two('athrbtn', 0, 1), two('appr', 0, 1)), knobs];
+  return el('div', { className: 'row', style: 'flex-wrap:nowrap;gap:14px' }, box, el('div', {}, el('p', { className: 'hint' }, t('stickHint')), brake && brakeBtn()));
 }
-const f2 = q => q.fcu;
+function brakeBtn() { const b = btn(t('brakes'), () => {}); b.style.marginTop = '8px'; b.addEventListener('pointerdown', e => { b.setPointerCapture(e.pointerId); a.brakePedal = 1; }); for (const k of ['pointerup', 'pointercancel']) b.addEventListener(k, () => { a.brakePedal = 0; }); return b; }
+function flyView() {
+  const ctl = (n, ...k) => el('div', { className: 'ctl' }, el('span', {}, n), el('div', { className: 'row' }, k.flat())), val = f => { const e = el('span', { className: 'val' }); vals.push([e, f]); return e; };
+  const knobs = [['spd', 'fcuspd', () => a.fcu.mspd ? '---' : a.fcu.mach ? '.' + a.fcu.spd : a.fcu.spd], ['hdg', 'fcuhdg', () => a.fcu.mhdg ? '---' : String(a.fcu.hdg).padStart(3, '0')], ['alt', 'fcualt', () => a.fcu.alt], ['vs', 'fcuvs', () => a.fcu.vsOpen ? a.fcu.vs : '-----']].map(([n, id, v]) => { const ten = PICKS[id].some(q => q.id === '−10'); return ctl(t(n), picks(id, ten ? '−10' : '−'), val(v), picks(id, ten ? '+10' : '+'), picks(id, 'push', 'pull')); });
+  const fr = btn('', () => { frozen = !frozen; tickUi(); }); vals.push([fr, () => frozen ? t('resume') : t('freeze')]);
+  return [el('p', { className: 'hint' }, t('flyIntro')), el('h3', {}, t('situation')), el('div', { className: 'scenes' }, Object.keys(SCENE_NAMES).map(k => btn(SCENE_NAMES[k][0][L], () => { setScene(k); render(); }, a.id === k))), a.id && el('p', { className: 'note' }, SCENE_NAMES[a.id][1][L]), el('div', { className: 'row gap' }, fr, rates()), el('h3', {}, t('stick')), padBox(true), el('h3', {}, t('levers')), ctl(t('thrustL'), picks('thrust', 'REV', '0', 'less', 'more', 'CL', 'FLX/MCT', 'TOGA')), ctl(t('flapsL'), picks('flaps')), ctl(t('gearL'), picks('gearlever')), ctl(t('brakeL'), picks('spdbrk')), el('h3', {}, t('autopilot')), ctl('', taps('ap1', 'ap2', 'athr', 'appr')), knobs];
+}
+
+// ---- guide: one chapter at a time, one step at a time
+let G = null; const doneSet = new Set((store.get('done') || '').split(',').filter(Boolean)), step = () => G && G.c.steps[G.i];
+function openChapter(c, keep) {
+  if (!keep) { a = begin(c, ui); } G = { c, i: -1 }; tab = 'guide'; frozen = false; rate = 1; ui.page = null; ui.mode = 'ARC'; ui.range = c.flight ? 20 : 40; if (c.id === 'cruise') ui.range = 40; stick(0, 0); a.brakePedal = 0; tabs(); next();
+}
+function next() {
+  G.i++; Object.assign(G, { held: 0, done: 0, auto: 0, wrong: null, waiting: false }); rate = 1; closePop(); ui.good = undefined; ui.sel = null; a.stick.x = a.stick.y = 0; a.brakePedal = 0; const s = step();
+  if (!s) { doneSet.add(G.c.id); store.set('done', [...doneSet].join(',')); ui.marks = null; look('whole'); } else { if (s.opts) G.order = null; show(); } render();
+}
+// a corner of the ceiling, close enough to read the labels
+function zoomIn(b) { const O = N.AREAS.overhead, x0 = Math.min(...b.map(q => q[0])), y0 = Math.min(...b.map(q => q[1])), x1 = Math.max(...b.map(q => q[0] + q[2])), y1 = Math.max(...b.map(q => q[1] + q[3])), w = Math.max(400, x1 - x0 + 60), h = Math.max(260, y1 - y0 + 60), x = Math.max(O[0], Math.min(O[0] + O[2] - w, (x0 + x1 - w) / 2)), y = Math.max(O[1], Math.min(O[1] + O[3] - h, (y0 + y1 - h) / 2)); cam.area = 'overhead'; fitTo([x, y, w, h], 4); drawAreas(); }
+function show() { const s = step(), b = spotsOf(s).map(spot), h = homeOf(b); ui.marks = b; if (h === 'overhead' && s.spot !== 'overhead') return zoomIn(b); look(s.area || (['taxi', 'takeoff', 'land'].includes(G.c.id) || G.c.pad ? { captain: 'front', centre: 'front', shield: 'front', pedestal: 'whole' }[h] || h : h)); }
+function finishStep() { if (G.done) return; G.done = performance.now(); ui.good = true; stick(0, 0); a.brakePedal = 0; rate = 1; render(); }
+// called for every tick of the aeroplane, so that fast time stops at the right moment
+function watch(dt) { const s = step(); if (!s || G.done) return; if (G.auto) { assist(a, ui, s, G.auto === 1); G.auto = 2; } if (s.ready && G.waiting !== !s.ready(a)) { G.waiting = !s.ready(a); render(); } if (!s.ok) return; if (s.ok(a, ui)) { G.held += dt; if (G.held >= (s.hold || .25)) finishStep(); } else G.held = 0; }
+function guideView() {
+  if (!G) { const card = c => { const n = CHAPTERS.indexOf(c) + 1, b = btn('', () => openChapter(c)); b.replaceChildren(el('i', {}, doneSet.has(c.id) ? '✓' : n), el('b', {}, c.name[L]), el('span', {}, c.sum[L])); if (doneSet.has(c.id)) b.classList.add('done'); return b; }, sec = (k, f) => [el('h3', {}, t(k)), el('div', { className: 'chapters' }, CHAPTERS.filter(f).map(card))]; return [el('h2', {}, t('guide')), el('p', {}, t('guideIntro')), sec('basics', c => !c.flight && ['first', 'hand'].includes(c.id)), sec('flight', c => c.flight), sec('trouble', c => ['gen', 'fire'].includes(c.id)), el('p', { className: 'hint legal' }, t('legal'))]; }
+  const c = G.c, s = step(), head = [el('div', { className: 'row' }, btn('‹ ' + t('chapters'), () => { leaveGuide(); ui.page = null; look('whole'); render(); }), btn(t('restart'), () => openChapter(c))), el('div', { className: 'dots', style: 'margin-top:14px' }, c.steps.map((_, i) => el('i', { className: i < G.i ? 'good' : i === G.i ? 'cur' : '' })))];
+  if (!s) { const n = CHAPTERS[CHAPTERS.indexOf(c) + 1], go = n && btn(`${n.name[L]} ›`, () => openChapter(n, n.flight && c.flight)); return [head, el('h2', { style: 'margin-top:18px' }, t('chapterDone')), el('p', {}, n ? t(n.flight && c.flight ? 'sameFlight' : 'nextUp') : t('allDone')), el('div', { className: 'row gap' }, go || btn(t('test'), () => go2test()))]; }
+  const out = [head, el('p', { className: 'count' }, `${c.name[L]} · ${G.i + 1}/${c.steps.length}`)];
+  if (G.waiting) { out.push(el('p', { className: 'say' }, t('waitABit')), el('div', { className: 'row gap' }, rates())); return out; }
+  out.push(el('p', { className: 'say' }, s.say[L])); const why = el('p', { className: 'why' }, s.why[L]);
+  if (s.type) out.push(el('p', { className: 'typed' }, s.type), el('p', { className: 'hint' }, t('typeHint')));
+  if (s.opts) { G.order ||= s.opts(a).map((o, i) => [o, i]).sort((p, q) => (p[0][0] < q[0][0] ? -1 : 1)); out.push(el('div', { className: 'opts' }, G.order.map(([o, i]) => { const b = btn(o[L], () => { if (i === s.right) { G.wrong = null; finishStep(); } else { G.wrong = i; render(); } }); if (G.done) { b.disabled = true; if (i === s.right) b.classList.add('good'); } else if (G.wrong === i) b.classList.add('bad'); return b; }))); if (G.wrong !== null && !G.done) out.push(el('p', { className: 'verdict bad' }, el('b', {}, t('lookAgain')))); if (G.done) { const n = btn(t('next') + ' ›', next); out.push(el('div', { className: 'verdict good' }, el('b', {}, t('right'))), why, el('div', { className: 'row gap' }, n)); } return out; }
+  out.push(why); if (G.done) { out.push(el('div', { className: 'verdict good' }, el('b', {}, t('doneStep')))); return out; }
+  const row = []; if (!s.ok) row.push(btn(t('gotIt') + ' ›', next, true)); else if (s.does || s.fly) row.push(btn(t('doIt'), () => { G.auto = 1; if (frozen) frozen = false; }, !!G.auto)); row.push(btn(t('showMe'), show)); out.push(el('div', { className: 'row gap' }, row));
+  if (s.wait && !s.slow) out.push(el('div', { className: 'row gap' }, el('span', { className: 'hint' }, t('faster')), rates())); if (c.pad) out.push(el('div', { style: 'margin-top:18px' }, padBox(false))); if (s.brake) out.push(el('div', { className: 'row gap' }, brakeBtn())); return out;
+}
+const go2test = () => { leaveGuide(); go('test'); };
 
 // ---- test
 function startQuiz(seed = Date.now()) { quiz = { list: round(seed), i: 0, marks: [], done: false }; ask(); }
-function ask() { const q = quiz.cur = quiz.list[quiz.i]; quiz.done = false; a = q.a; frozen = true; ui.page = null; ui.mode = 'ARC'; ui.range = 80; const w = P.toWp(a); if (w) ui.range = RANGES.find(r => r > w.nm * 1.1) || 320; ui.sel = null; ui.good = undefined; look(q.kind === 'read' ? home(q.id) : 'whole'); render(); }
+function ask() { const q = quiz.cur = quiz.list[quiz.i]; quiz.done = false; a = q.a; frozen = true; ui.page = null; ui.mode = 'ARC'; ui.range = 80; const w = P.toWp(a); if (w) ui.range = RANGES.find(r => r > w.nm * 1.1) || 320; ui.sel = null; ui.marks = null; ui.good = undefined; look(q.kind === 'read' ? home(q.id) : 'whole'); render(); }
 function settle(ok, given) { quiz.done = true; quiz.ok = ok; quiz.given = given; quiz.marks.push(ok); ui.sel = quiz.cur.id; ui.selBox = null; ui.good = ok; look(home(quiz.cur.id)); render(); }
 const answerFind = h => { const want = quiz.cur.id, ok = h.id === want || want === 'nd' && h.id === 'nd' || want === 'memo' && h.id === 'ewd'; settle(ok, WORDS[h.id].name); };
 function testView() {
@@ -103,16 +136,19 @@ function tickUi() { if (nowBox) { const s = WORDS[ui.sel].now(a)[L]; if (nowBox.
 // ---- keys
 const held = new Set(), ARROWS = { ArrowLeft: 1, ArrowRight: 1, ArrowUp: 1, ArrowDown: 1 };
 const keys = () => { a.demo = 0; stick((held.has('ArrowRight') ? 1 : 0) - (held.has('ArrowLeft') ? 1 : 0), (held.has('ArrowDown') ? 1 : 0) - (held.has('ArrowUp') ? 1 : 0)); };
-addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || e.altKey || tab === 'test') return; if (ARROWS[e.key]) { e.preventDefault(); held.add(e.key); keys(); } else if (e.key === 'Escape') { ui.sel = null; look('whole'); render(); } });
-addEventListener('keyup', e => { if (held.delete(e.key)) keys(); }); addEventListener('blur', () => { if (held.size) { held.clear(); keys(); } });
+addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || e.altKey || tab === 'test') return;
+  if (cam.area === 'mcdu' && tab !== 'read') { const k = e.key === 'Backspace' ? 'CLR' : e.key.toUpperCase(); if (k.length === 1 && k !== ' ' && KEYS.some(q => q.k === k) || k === 'CLR') { e.preventDefault(); key(a, k); return; } }
+  if (e.key === 'b' || e.key === 'B') { a.brakePedal = 1; held.add(e.key); return; } if (ARROWS[e.key]) { e.preventDefault(); held.add(e.key); keys(); } else if (e.key === 'Escape') { if (pop) closePop(); else { ui.sel = null; look('whole'); if (!G) render(); } } });
+addEventListener('keyup', e => { if (held.delete(e.key)) { if (/^b$/i.test(e.key)) a.brakePedal = 0; else keys(); } }); addEventListener('blur', () => { if (held.size) { held.clear(); keys(); } });
 
 // ---- time
-let last = 0, due = 0, acc = 0;
+let last = 0, due = 0, acc = 0; const callEl = $('#call');
 function frame(now) {
   requestAnimationFrame(frame); const dt = Math.min(.1, (now - last) / 1000 || 0); last = now; const m = 1 - Math.exp(-dt * 9); if (Math.abs(cam.tk - cam.k) + Math.abs(cam.tx - cam.x) + Math.abs(cam.ty - cam.y) > .01) { cam.k += (cam.tk - cam.k) * m; cam.x += (cam.tx - cam.x) * m; cam.y += (cam.ty - cam.y) * m; place(); }
-  if (!frozen) { acc += dt; if (a.demo && !pts.size) { a.stick.y = a.demo; if (a.floor) a.demo = 0, stick(0, 0); } while (acc > .0333) { P.step(a, .0333); acc -= .0333; } }
-  due += dt; if (due < .032) return; due = 0; ui.now = now / 1000; N.draw(a, ui); g.putImageData(img, 0, 0); tickUi();
+  if (!frozen) { acc += dt; if (a.demo && !pts.size) { a.stick.y = a.demo; if (a.floor) a.demo = 0, stick(0, 0); } while (acc > .0333) { acc -= .0333; for (let n = 0; n < rate; n++) { P.step(a, .0333); if (G && tab === 'guide') watch(.0333); } } }
+  if (G?.done && tab === 'guide' && !step()?.opts && now - G.done > 1100) next();
+  due += dt; if (due < .032) return; due = 0; ui.now = now / 1000; ui.over = cam.y > 0 || cam.area === 'overhead'; N.draw(a, ui); g.putImageData(img, 0, N.OH); if (ui.over) g.putImageData(sky, 0, 0); const c = a.call && a.t - a.callT < 2.2 ? a.call : ''; if (callEl.textContent !== c) callEl.textContent = c; tickUi();
 }
 function all() { tabs(); drawAreas(); render(); }
 drawAreas(); all(); look('whole'); place(); requestAnimationFrame(frame);
-window.cockpit = { get a() { return a; }, ui, scene: setScene, choose, go, quiz: startQuiz, get q() { return quiz; }, look, set frozen(v) { frozen = v; }, cam };
+window.cockpit = { chapters: CHAPTERS, open: id => openChapter(CHAPTERS.find(c => c.id === id)), get guide() { return G; }, press, reach, CONTROLS, set rate(v) { rate = v; }, get a() { return a; }, ui, scene: setScene, choose, go, quiz: startQuiz, get q() { return quiz; }, look, set frozen(v) { frozen = v; }, cam };

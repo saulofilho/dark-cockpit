@@ -1,5 +1,7 @@
 // The aeroplane behind the glass: an A320 with CFM56 engines, simplified.
 // No DOM in here, so the tests fly it in node. SI units inside, pilot units at the edges.
+import { normal, coldDark, systems, sysAlerts, power, PRESS } from './systems.js';
+import { newFms, emptyFms } from './mcdu.js';
 export const KT = .514444, FT = .3048, NM = 1852, RAD = Math.PI / 180, G = 9.80665;
 export const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 export const wrap = a => { a %= 360; return a > 180 ? a - 360 : a < -180 ? a + 360 : a; };
@@ -37,16 +39,18 @@ export const FIELD = { elev: 120, crs: 90, ident: 'DRK', freq: '110.30', gs: 3, 
 export const ROUTE = [['BASIC', -220, 60], ['PANEL', -150, 40], ['GAUGE', -90, 40], ['DIALS', -45, 22], ['GLASS', -22, 6], ['CI09', -11, 0], ['RW09', 0, 0], ['PITCH', 12, 0], ['BANKS', 38, 14], ['LEVEL', 120, 30], ['TREND', 260, 60]]
   .map(([id, x, y]) => ({ id, x: x * NM, y: y * NM }));
 export const CRZ = 35000;
+// the short trip of the guide: around the field and back to the same runway
+export const CIRCUIT = [['RW09', 0, 0], ['PITCH', 10, 0], ['BANKS', 18, 6], ['LEVEL', 18, 14], ['TREND', 10, 20], ['GAUGE', -11, 19], ['DIALS', -21, 13], ['GLASS', -19, 4], ['CI09', -11, 0], ['RW09', 0, 0], ['PITCH', 10, 0]].map(([id, x, y]) => ({ id, x: x * NM, y: y * NM }));
 
 export function make() {
   return {
     t: 0, x: 0, y: 0, alt: 3000 * FT, tas: 130, gamma: 0, bank: 0, hdg: 90, pitch: 3, alpha: 3, nz: 1, acc: 0, slip: 0, m: W0, ground: false,
-    eng: [0, 1].map(() => ({ n1: 40, n2: 75, egt: 480, ff: 800, on: true, fail: false, used: 1200 })),
-    lever: DETENT.CL, conf: 0, flapLever: 0, slat: 0, flap: 0, gear: 0, gearDown: false, spd: 0, spdArm: false, abrk: '', brake: 0, park: false, decel: 0,
+    eng: [0, 1].map(() => ({ n1: 40, n2: 75, egt: 480, ff: 800, on: true, run: true, fail: false, used: 1200 })),
+    lever: DETENT.CL, idle: [false, false], conf: 0, flapLever: 0, slat: 0, flap: 0, gear: 0, gearDown: false, spd: 0, spdArm: false, abrk: '', brake: 0, park: false, decel: 0,
     stick: { x: 0, y: 0 }, ap: [false, false], fd: true, athr: false, floor: false, ls: false,
     fcu: { spd: 250, mach: false, hdg: 90, alt: 5000, vs: 0, step: 1000, mspd: true, mhdg: true, mvert: false, vsOpen: false },
     lat: '', vert: '', armLat: '', armVert: [], boxed: {}, wp: 6, std: false, qnh: 1013, sel: 'IN', phase: 'CRUISE',
-    warn: [], ack: {}, wind: { dir: 270, kt: 10 }, fuel: 7200, call: '', park0: 0,
+    warn: [], ack: {}, wind: { dir: 270, kt: 10 }, fuel: 7200, call: '', callT: -99, said: {}, sys: normal(), route: ROUTE, crz: CRZ, perf: { v1: 138, vr: 141, v2: 146, flaps: 1, flex: null }, fms: newFms(), flexOn: false, cfg: '',
   };
 }
 
@@ -68,12 +72,12 @@ export function speeds(a) {
     vls, prot: Math.min(at(3), vls - 2), amax: vs * load, vmax: Math.min(vmo, gearMax, c.vfe), vmo,
     gd: 2 * a.m / 1000 + 85 + Math.max(0, (h - 20000) / 1000), s: CONF[0].vs * k * 1.23, f: CONF[2].vs * k * 1.22,
     vapp: CONF[5].vs * k * 1.23 + 5, vnext: a.conf < 5 ? CONF[a.conf === 0 ? 1 : a.conf + 1].vfe : 0,
-    v1: 138, vr: 141, v2: 146,
+    v1: a.perf.v1, vr: a.perf.vr, v2: a.perf.v2,
   };
 }
 export function managedSpeed(a) {
   const v = speeds(a), h = altFt(a);
-  if (a.phase === 'TAKEOFF') return { kt: v.v2 + 10 };
+  if (a.phase === 'TAKEOFF') return { kt: (v.v2 || 140) + 10 };
   if (a.phase === 'APPROACH') return { kt: [v.gd, v.s, v.s, v.f, v.f, v.vapp][a.conf] };
   if (h < 10000) return { kt: 250 };
   if (a.phase === 'CRUISE' || casOf(.78 * isa(a.alt).a, a.alt) / KT < 290) return { kt: casOf(.78 * isa(a.alt).a, a.alt) / KT, m: .78 };
@@ -94,24 +98,24 @@ export const locDots = a => clamp(ils(a).loc, -2.1, 2.1);
 export const gsDots = a => clamp(ils(a).gs, -2.1, 2.1);
 export const guided = a => a.ap[0] || a.ap[1] || a.fd;
 export const apOn = a => a.ap[0] || a.ap[1];
-export const athrActive = a => a.athr && a.lever > 0 && a.lever <= DETENT.CL + (a.eng.some(e => e.fail) ? 10 : 0);
-export function toWp(a) { const w = ROUTE[a.wp]; if (!w) return null; const dx = w.x - a.x, dy = w.y - a.y, d = Math.hypot(dx, dy), g = groundVel(a); return { id: w.id, nm: d / NM, brg: hdg360(Math.atan2(dx, dy) / RAD), min: g.gs > 30 ? d / NM / g.gs * 60 : 0 }; }
+export const athrActive = a => a.athr && a.lever > 0 && a.lever <= DETENT.CL + (a.eng.some(e => !e.run) ? 10 : 0);
+export function toWp(a) { const w = a.route[a.wp]; if (!w) return null; const dx = w.x - a.x, dy = w.y - a.y, d = Math.hypot(dx, dy), g = groundVel(a); return { id: w.id, nm: d / NM, brg: hdg360(Math.atan2(dx, dy) / RAD), min: g.gs > 30 ? d / NM / g.gs * 60 : 0 }; }
 
 // ---- the flight mode annunciator, as five columns
 export function fma(a) {
   const L = a.lever, out = { thr: '', vert: '', lat: '', app: '', eng: [], armV: [], armL: '', athrArm: false };
   if (a.floor) out.thr = 'A.FLOOR';
-  else if (a.athr && L >= DETENT.TOGA) out.thr = 'MAN TOGA'; else if (a.athr && L >= DETENT.MCT && !a.eng.some(e => e.fail)) out.thr = 'MAN MCT';
-  else if (athrActive(a)) out.thr = a.vert === 'OP CLB' || a.vert === 'CLB' ? (a.eng.some(e => e.fail) ? 'THR MCT' : 'THR CLB') : ['OP DES', 'DES', 'FLARE', 'ROLL OUT'].includes(a.vert) ? 'THR IDLE' : targetSpeed(a).m ? 'MACH' : 'SPEED';
+  else if (a.athr && L >= DETENT.TOGA) out.thr = 'MAN TOGA'; else if (a.athr && a.flexOn && L === DETENT.MCT) out.thr = 'MAN FLX+' + a.perf.flex; else if (a.athr && L >= DETENT.MCT && !a.eng.some(e => !e.run)) out.thr = 'MAN MCT';
+  else if (athrActive(a)) out.thr = a.vert === 'OP CLB' || a.vert === 'CLB' ? (a.eng.some(e => !e.run) ? 'THR MCT' : 'THR CLB') : ['OP DES', 'DES', 'FLARE', 'ROLL OUT'].includes(a.vert) ? 'THR IDLE' : targetSpeed(a).m ? 'MACH' : 'SPEED';
   if (guided(a)) {
-    out.vert = a.vert === 'ALT' && a.fcu.alt === CRZ ? 'ALT CRZ' : a.vert; out.lat = a.lat;
+    out.vert = a.vert === 'ALT' && a.fcu.alt === a.crz ? 'ALT CRZ' : a.vert; out.lat = a.lat;
     if (['LAND', 'FLARE', 'ROLL OUT'].includes(a.vert)) out.lat = '';
     out.armV = a.armVert.slice(); out.armL = a.armLat;
   }
   if (a.lat === 'LOC' || a.lat === 'LOC*' || a.armLat === 'LOC') if (a.vert === 'G/S' || a.vert === 'G/S*' || a.armVert.includes('G/S') || out.vert === 'LAND') out.app = a.ap[0] && a.ap[1] ? 'CAT3|DUAL' : apOn(a) && a.athr ? 'CAT3|SINGLE' : 'CAT1';
   if (['LAND', 'FLARE', 'ROLL OUT'].includes(a.vert)) out.app = a.ap[0] && a.ap[1] ? 'CAT3|DUAL' : 'CAT3|SINGLE';
   const ap = a.ap[0] && a.ap[1] ? 'AP1+2' : a.ap[0] ? 'AP1' : a.ap[1] ? 'AP2' : '';
-  out.eng = [ap, a.fd ? '1 FD 2' : '', a.athr ? 'A/THR' : '']; out.athrArm = a.athr && !athrActive(a);
+  out.eng = [ap, a.fd ? '1 FD 2' : '', a.athr ? 'A/THR' : '']; out.athrArm = a.athr && !athrActive(a); out.lvr = a.athr && !a.ground && L > DETENT.CL && ra(a) > 1500 && !a.eng.some(e => !e.run) && !a.floor;
   return out;
 }
 
@@ -126,7 +130,7 @@ export function act(a, what, how) {
     else { if (f.mspd) { const t = targetSpeed(a); f.mach = !!t.m; f.spd = t.m ? Math.round(t.m * 100) : Math.round(cas(a)); f.mspd = false; } if (typeof how === 'number') f.spd = f.mach ? clamp(f.spd + Math.sign(how), 10, 99) : clamp(f.spd + how, 100, 399); }
   } else if (what === 'spdmach') { if (!f.mspd) { const kt = targetSpeed(a).kt; f.mach = !f.mach; f.spd = f.mach ? Math.round(tasOf(kt * KT, a.alt) / isa(a.alt).a * 100) : Math.round(kt); } }
   else if (what === 'hdg') {
-    if (how === 'push') { if (!locked) { a.lat = 'NAV'; f.mhdg = true; a.armLat = a.armLat === 'LOC' ? 'LOC' : ''; } }
+    if (how === 'push') { if (!locked && a.route[a.wp]) { a.lat = 'NAV'; f.mhdg = true; a.armLat = a.armLat === 'LOC' ? 'LOC' : ''; } }
     else if (typeof how === 'number') { if (f.mhdg) f.hdg = Math.round(a.hdg); f.hdg = hdg360(f.hdg + how); f.mhdg = false; if (a.lat !== 'HDG' && !locked && !a.lat.startsWith('LOC')) a.lat = 'HDG'; }
     else if (!locked) { if (f.mhdg) f.hdg = Math.round(a.hdg) % 360; f.mhdg = false; if (a.lat.startsWith('LOC')) dropApproach(a); a.lat = 'HDG'; }
   } else if (what === 'alt') {
@@ -143,36 +147,46 @@ export function act(a, what, how) {
   else if (what === 'loc') { if (a.lat.startsWith('LOC') || a.armLat === 'LOC') dropApproach(a); else if (guided(a) && !locked) a.armLat = 'LOC'; }
   else if (what === 'appr') { if (a.armVert.includes('G/S') || a.vert.startsWith('G/S') || locked) dropApproach(a); else if (guided(a)) { if (!a.lat.startsWith('LOC')) a.armLat = 'LOC'; a.armVert = [...a.armVert.filter(x => x !== 'G/S'), 'G/S']; a.phase = 'APPROACH'; } }
   else if (what === 'baro') { if (how === 'push') a.std = false; else if (how === 'pull') a.std = true; else if (!a.std) a.qnh = clamp(a.qnh + how, 745, 1100); }
-  else if (what === 'lever') { a.lever = clamp(how, a.ground ? DETENT.REV : 0, DETENT.TOGA); if (a.lever > 0 && a.lever < DETENT.TOGA) a.floor = false; if (a.ground && a.lever >= DETENT.MCT && a.phase !== 'TAKEOFF') { a.phase = 'TAKEOFF'; } if (a.phase === 'TAKEOFF' && a.lever >= DETENT.MCT) { a.athr = true; if (a.ground) { a.vert = 'SRS'; a.lat = 'RWY'; a.armVert = ['CLB']; a.armLat = 'NAV'; } } }
+  else if (what === 'lever') { a.lever = clamp(how, a.ground ? DETENT.REV : 0, DETENT.TOGA); if (a.lever > 0 && a.lever < DETENT.TOGA) a.floor = false; if (a.ground && a.lever >= DETENT.MCT && a.phase !== 'TAKEOFF') { a.phase = 'TAKEOFF'; a.said = {}; } a.flexOn = a.lever === DETENT.MCT && a.perf.flex && (a.flexOn || a.ground); if (a.phase === 'TAKEOFF' && a.lever >= DETENT.MCT) { a.athr = true; if (a.ground) { a.vert = a.perf.v2 ? 'SRS' : ''; a.lat = 'RWY'; a.armVert = ['CLB']; a.armLat = a.route[a.wp] ? 'NAV' : ''; } } }
+  else if (what === 'idle') a.idle[how] = !a.idle[how];
   else if (what === 'flaps') a.flapLever = clamp(how, 0, 4);
   else if (what === 'gear') { if (how || !a.ground) a.gearDown = !!how; }
   else if (what === 'spdbrk') { if (how === 'arm') { a.spdArm = !a.spdArm; if (a.spdArm) a.spd = 0; } else { a.spd = clamp(how, 0, 1); a.spdArm = false; } }
   else if (what === 'abrk') a.abrk = a.abrk === how || how === 'MAX' && !a.ground ? '' : how;
   else if (what === 'park') a.park = !a.park;
-  else if (what === 'eng') { const e = a.eng[how]; if (e.on) { e.on = false; } else { e.on = true; e.fail = false; } }
+  else if (what === 'eng') { const e = a.eng[how]; if (e.on) { e.on = false; } else { e.on = true; if (!a.ground) e.fail = false; } }
+  else if (what === 'mode') a.sys.mode = how;
+  else if (what === 'ov') { PRESS[how]?.(a.sys); a.sys.pw = power(a, cas(a)); }
+  else if (what === 'config') a.cfg = configFault(a) || 'NORMAL';
   else if (what === 'fail') { a.eng[how].fail = true; }
   else if (what === 'master') a.warn.forEach(w => { a.ack[w.id] = true; });
 }
 
+// what the T.O CONFIG key looks at
+export const configFault = a => a.flapLever < 1 || a.flapLever > 3 ? 'FLAPS NOT IN T.O CONFIG' : a.spd > .05 ? 'SPD BRK NOT RETRACTED' : a.park ? 'PARK BRK ON' : '';
+const say = (a, k, s) => { if (a.said[k]) return; a.said[k] = true; a.call = s; a.callT = a.t; };
 // ---- thrust: one CFM56, newtons, from N1
 const lapse = (h, M) => 120000 * (isa(h).rho / 1.225) ** .85 * (1 - .5 * M);
 const thrustOf = (n1, h, M) => lapse(h, M) * (n1 / 100) ** 2.6;
 const n1For = (T, h, M) => 100 * Math.max(0, T / lapse(h, M)) ** (1 / 2.6);
 export const leverN1 = L => L <= 0 ? LIMITS.idle + Math.max(0, -L) * 2.5 : L <= 25 ? LIMITS.idle + (LIMITS.clb - LIMITS.idle) * L / 25 : L <= 35 ? LIMITS.clb + (LIMITS.mct - LIMITS.clb) * (L - 25) / 10 : LIMITS.mct + (LIMITS.toga - LIMITS.mct) * (L - 35) / 10;
-export const rating = a => a.lever > 35 || a.floor ? ['TOGA', LIMITS.toga] : a.lever > 25 ? ['MCT', LIMITS.mct] : a.lever < 0 ? ['MREV', 70] : ['CLB', LIMITS.clb];
+export const flexN1 = a => clamp(LIMITS.toga - (a.perf.flex - 30) * .2, 88, LIMITS.toga);
+export const leverCmd = a => a.flexOn ? flexN1(a) : leverN1(a.lever);
+export const rating = a => a.flexOn ? ['FLX', flexN1(a)] : a.lever > 35 || a.floor ? ['TOGA', LIMITS.toga] : a.lever > 25 ? ['MCT', LIMITS.mct] : a.lever < 0 ? ['MREV', 70] : ['CLB', LIMITS.clb];
 
 // ---- one step
 export function step(a, dt) {
   a.t += dt; const h0 = a.alt, M = mach(a), air = isa(a.alt), q = .5 * air.rho * a.tas * a.tas, v = speeds(a), V = cas(a), c = confOf(a), W = a.m * G;
+  systems(a, dt, V); const sys = a.sys;
   // surfaces
   const inOne = a.flapLever === 1, want = [0, inOne && !a.ground && (V > 210 || a.flapWas === 0) ? 1 : 2, 3, 4, 5][a.flapLever]; if (a.flapLever !== 1) a.flapWas = a.flapLever;
   const cw = CONF[want], mv = (x, t, r) => x < t ? Math.min(t, x + r * dt) : Math.max(t, x - r * dt);
-  a.slat = mv(a.slat, cw.slat, 3); a.flap = mv(a.flap, cw.flap, 2.2); a.conf = CONF.reduce((b, k, i) => a.slat >= k.slat - .1 && a.flap >= k.flap - .1 ? i : b, 0); a.confWant = want;
-  a.gear = mv(a.gear, a.gearDown ? 1 : 0, 1 / 9);
+  if (sys.hyd.some(p => p > 1400)) { a.slat = mv(a.slat, cw.slat, 3); a.flap = mv(a.flap, cw.flap, 2.2); } a.conf = CONF.reduce((b, k, i) => a.slat >= k.slat - .1 && a.flap >= k.flap - .1 ? i : b, 0); a.confWant = want;
+  if (sys.hyd[0] > 1400) a.gear = mv(a.gear, a.gearDown ? 1 : 0, 1 / 9);
   // engines
-  const failed = a.eng.some(e => e.fail || !e.on), D0 = drag(a, q, M, 1), live = a.eng.filter(e => !e.fail && e.on).length;
+  a.eng.forEach((e, i) => { if (!e.on || e.fail || sys.firePb[i]) e.run = false; }); const failed = a.eng.some(e => !e.run), D0 = drag(a, q, M, 1), live = a.eng.filter((e, i) => e.run && !a.idle[i]).length;
   if (!a.ground && !a.floor && a.alpha > alphaMax(c, M) - 1.2 && ra(a) > 100) { a.floor = true; a.athr = true; }
-  let cmd = leverN1(a.lever); const lim = a.eng.some(e => e.fail) ? LIMITS.mct : LIMITS.clb;
+  let cmd = leverCmd(a); const lim = a.eng.some(e => !e.run) ? LIMITS.mct : LIMITS.clb;
   const tgt = targetSpeed(a).kt * KT, tgtTas = tasOf(tgt, a.alt);
   if (a.floor) cmd = LIMITS.toga;
   else if (athrActive(a)) {
@@ -180,11 +194,13 @@ export function step(a, dt) {
     else { const acc = clamp((tgtTas - a.tas) * .12, -.8, .8); a.trimT = (a.trimT || 0) + clamp((tgtTas - a.tas) - (a.trimT || 0), -1, 1) * dt * .02; cmd = clamp(n1For((D0 + W * Math.sin(a.gamma * RAD) + a.m * acc) / Math.max(1, live), a.alt, M), LIMITS.idle, Math.min(lim, a.lever >= 25 ? lim : leverN1(a.lever))); }
   }
   let T = 0; a.eng.forEach((e, i) => {
-    const to = e.fail || !e.on ? (e.fail ? 12 : 10) * clamp(V / 150, 0, 1) : cmd, rate = to > e.n1 ? (e.n1 < 35 ? 5 : 14) : 12; e.n1 = mv(e.n1, to, rate); const n = e.n1 / 100, run = e.on && !e.fail, wob = Math.sin(a.t * 1.3 + i * 2) * .08;
-    e.n2 = mv(e.n2, run ? 50 + 48 * n ** .8 : 14 * clamp(V / 150, 0, 1), 8); e.egt = mv(e.egt, run ? 400 + 440 * n ** 3 + 25 * clamp(a.alt / 11000, 0, 1) + (i ? 6 : 0) : 90, 40); const F = run ? thrustOf(e.n1, a.alt, M) : 0; e.cmd = to; e.wob = wob;
+    // starting: air turns the core, fuel lights at 22%, idle at 60%
+    if (e.on && !e.run && !e.fail && !sys.firePb[i] && sys.mode === 1 && (!a.ground || sys.psi[i] > 20 && sys.pw.dcEss)) { e.n2 = mv(e.n2, 60, e.n2 < 22 ? 2.2 : 1.9); const lit = e.n2 >= 22; e.n1 = Math.max(a.ground ? 0 : e.n1, 20 * clamp((e.n2 - 15) / 45, 0, 1) ** 1.3); e.egt = mv(e.egt, !lit ? 60 : e.n2 < 46 ? 610 : 450, lit ? 45 : 5); e.ff = lit ? 180 + (e.n2 - 22) * 3 : 0; e.used += e.ff * dt / 3600; e.wob = 0; e.cmd = 20; if (e.n2 >= 60) e.run = true; return; }
+    const to = !e.run ? (e.fail ? 12 : 10) * clamp(V / 150, 0, 1) : a.idle[i] ? LIMITS.idle : cmd, rate = to > e.n1 ? (e.n1 < 35 ? 5 : 14) : 12; e.n1 = mv(e.n1, to, rate); const n = e.n1 / 100, run = e.run, wob = Math.sin(a.t * 1.3 + i * 2) * .08;
+    e.n2 = mv(e.n2, run ? 50 + 48 * n ** .8 : 14 * clamp(V / 150, 0, 1), 8); e.egt = mv(e.egt, run ? 400 + 440 * n ** 3 + 25 * clamp(a.alt / 11000, 0, 1) + (i ? 6 : 0) : a.ground ? 25 : 90, run ? 40 : 12); const F = run ? thrustOf(e.n1, a.alt, M) : 0; e.cmd = to; e.wob = wob;
     e.ff = run ? 180 + F / G * (.34 + .33 * M) : 0; e.used += e.ff * dt / 3600; a.fuel -= e.ff * dt / 3600; a.m -= e.ff * dt / 3600; T += a.lever < 0 && a.ground ? -F * .5 : F;
   });
-  a.slip += ((failed && live ? (a.eng[0].on && !a.eng[0].fail ? -1 : 1) * (apOn(a) ? .08 : .3) * clamp(T / 60000, 0, 1) : 0) - a.slip) * dt * .6;
+  a.slip += ((failed && live ? (a.eng[0].run ? -1 : 1) * (apOn(a) ? .08 : .3) * clamp(T / 60000, 0, 1) : 0) - a.slip) * dt * .6;
   // where guidance wants to go
   guide(a, dt, { T, D0, tgtTas, V, v });
   const st = a.stick; let n = 1 / Math.max(.4, Math.cos(clamp(a.bank, -33, 33) * RAD)) * Math.cos(a.gamma * RAD), rollTo = null;
@@ -203,12 +219,12 @@ export function step(a, dt) {
   const acc = (T - drag(a, q, M, a.nz)) / a.m - G * Math.sin(a.gamma * RAD); a.acc = acc; a.tas = Math.max(40, a.tas + acc * dt);
   const g = groundVel(a); a.x += g.vx * dt; a.y += g.vy * dt; a.alt += a.tas * Math.sin(a.gamma * RAD) * dt;
   // passing waypoints, phases
-  const w = ROUTE[a.wp]; if (w) { const p = ROUTE[a.wp - 1] || w, lx = w.x - p.x, ly = w.y - p.y, L = Math.hypot(lx, ly) || 1, past = ((a.x - w.x) * lx + (a.y - w.y) * ly) / L, lead = w.id === 'RW09' ? 0 : Math.min(3500, g.gs * KT * 14); if (past > -lead && Math.hypot(a.x - w.x, a.y - w.y) < 9 * NM && a.wp < ROUTE.length - 1) a.wp++; }
-  if (a.phase === 'TAKEOFF' && ra(a) > 1500) a.phase = 'CLIMB'; else if (a.phase === 'CLIMB' && altFt(a) > CRZ - 100) a.phase = 'CRUISE'; else if (a.phase === 'CRUISE' && a.vert.includes('DES')) a.phase = 'DESCENT'; else if (a.phase === 'DESCENT' && a.vert.includes('CLB')) a.phase = 'CLIMB';
+  const w = a.route[a.wp]; if (w) { const p = a.route[a.wp - 1] || w, lx = w.x - p.x, ly = w.y - p.y, L = Math.hypot(lx, ly) || 1, past = ((a.x - w.x) * lx + (a.y - w.y) * ly) / L, lead = w.id === 'RW09' ? 0 : Math.min(3500, g.gs * KT * 14); if (past > -lead && Math.hypot(a.x - w.x, a.y - w.y) < 9 * NM && a.wp < a.route.length - 1) a.wp++; }
+  if (a.phase === 'TAKEOFF' && ra(a) > 1500) a.phase = 'CLIMB'; else if (a.phase === 'CLIMB' && altFt(a) > a.crz - 100) a.phase = 'CRUISE'; else if (a.phase === 'CRUISE' && a.vert.includes('DES')) a.phase = 'DESCENT'; else if (a.phase === 'DESCENT' && a.vert.includes('CLB')) a.phase = 'CLIMB';
   if (a.alt <= FIELD.elev * FT) { a.alt = FIELD.elev * FT; a.touch = { fpm: Math.abs((a.alt - h0) / dt / FT * 60), x: a.x, y: a.y, V }; a.ground = true; a.gamma = 0; a.bank = 0; a.floor = false; if (a.vert === 'FLARE' || a.vert === 'LAND') a.vert = 'ROLL OUT'; else { a.vert = a.lat = a.armLat = ''; a.armVert = []; if (!a.fd) a.ap = [false, false]; } a.phase = 'LANDING'; a.lever = 0; a.athr = false; a.touchT = a.t; }
   alerts(a, V, v);
 }
-export function drag(a, q, M, n) { const c = confOf(a), cl = a.ground ? .3 : n * a.m * G / Math.max(1, q * S), k = c === CONF[0] ? .042 : .040, wave = M > .79 ? (M - .79) ** 2 * 12 : 0; return q * S * (.0195 + c.cd * .8 + a.gear * .02 + a.spd * .03 + wave + k * cl * cl) + (a.eng.some(e => e.fail || !e.on) ? q * S * .004 : 0); }
+export function drag(a, q, M, n) { const c = confOf(a), cl = a.ground ? .3 : n * a.m * G / Math.max(1, q * S), k = c === CONF[0] ? .042 : .040, wave = M > .79 ? (M - .79) ** 2 * 12 : 0; return q * S * (.0195 + c.cd * .8 + a.gear * .02 + a.spd * .03 + wave + k * cl * cl) + (a.eng.some(e => !e.run) ? q * S * .004 : 0); }
 
 function roll(a, dt, { T, q, M, sl, a0, V, v, W }) {
   if (a.phase === 'LANDING') { if (a.spdArm && a.spd < 1) a.spd = Math.min(1, a.spd + dt * 1.2); a.pitch = Math.max(0, a.pitch - dt * 1.4); }
@@ -217,7 +233,7 @@ function roll(a, dt, { T, q, M, sl, a0, V, v, W }) {
   const rate = { LO: 2, MED: 3, MAX: 6 }[a.abrk] || 0, on = a.phase === 'LANDING' ? rate && a.touchT < a.t - 2 : rate && a.lever <= 0 && a.spd > .5; if (on) need = rate; if (a.brakePedal) need = Math.max(need, 3.5 * a.brakePedal); if (a.park) need = 6;
   const free = (T - drag(a, q, M, .2) * 1.0 - (a.spd > .5 ? q * S * .05 : 0)) / a.m - .015 * G, acc = need ? Math.min(free, -need) : free; a.brake = clamp((free - acc) / 4, 0, 1); a.acc = acc; a.tas = Math.max(0, a.tas + acc * dt); if (a.tas <= .01) a.acc = 0; a.decel = -a.acc; a.abrkOn = !!on && a.tas > 3;
   a.hdg = 90; a.y += (0 - a.y) * Math.min(1, dt * .25); a.x += a.tas * dt;
-  if (lift > 1 && a.phase !== 'LANDING') { a.ground = false; a.gamma = .3; a.nz = 1.02; a.lat = guided(a) ? 'NAV' : ''; a.armLat = ''; a.wp = 7; }
+  if (lift > 1 && a.phase !== 'LANDING') { a.ground = false; a.gamma = .3; a.nz = 1.02; a.lat = !guided(a) ? '' : a.armLat === 'NAV' ? 'NAV' : 'HDG'; if (a.lat === 'HDG') { a.fcu.hdg = 90; a.fcu.mhdg = false; } a.armLat = ''; a.wp = Math.max(1, a.route.findIndex(r => r.id === 'PITCH')); }
   if (V < 40 && a.phase === 'LANDING') { a.vert = ''; a.lat = ''; a.ap = [false, false]; }
   alerts(a, V, v);
 }
@@ -229,7 +245,7 @@ function guide(a, dt, { T, D0, tgtTas }) {
   if (a.armLat === 'LOC' && I.valid && Math.abs(I.loc) < 1.9 && Math.abs(wrap(g.trk - FIELD.crs)) < 70) { a.lat = 'LOC*'; a.armLat = ''; f.mhdg = true; }
   if (a.lat === 'LOC*' && Math.abs(I.loc) < .25 && Math.abs(wrap(g.trk - 90)) < 4) a.lat = 'LOC';
   if (a.lat === 'HDG') bank = clamp(wrap(f.hdg - a.hdg) * 1.3, -25, 25);
-  else if (a.lat === 'NAV' && ROUTE[a.wp]) { const w = ROUTE[a.wp], p = ROUTE[a.wp - 1] || { x: w.x - NM, y: w.y }, lx = w.x - p.x, ly = w.y - p.y, L = Math.hypot(lx, ly), xt = ((a.x - p.x) * ly - (a.y - p.y) * lx) / L; trk = hdg360(Math.atan2(lx, ly) / RAD) - clamp(xt / 60, -45, 45); }
+  else if (a.lat === 'NAV' && a.route[a.wp]) { const w = a.route[a.wp], p = a.route[a.wp - 1] || { x: w.x - NM, y: w.y }, lx = w.x - p.x, ly = w.y - p.y, L = Math.hypot(lx, ly), xt = ((a.x - p.x) * ly - (a.y - p.y) * lx) / L; trk = hdg360(Math.atan2(lx, ly) / RAD) - clamp(xt / 60, -45, 45); }
   else if (a.lat.startsWith('LOC') || a.lat === 'RWY') trk = 90 + clamp(I.xtk / 25, -35, 35);
   if (trk !== null) bank = clamp(wrap(trk - g.trk) * 1.4, -25, 25) * (h < 50 ? .3 : 1);
   a.cmdBank = bank;
@@ -255,13 +271,17 @@ function alerts(a, V, v) {
   const w = []; const add = (id, lvl, title, msg, lines = []) => w.push({ id, lvl, title, msg, lines });
   const c = CONF[Math.max(a.conf, a.confWant || 0)];
   if (V > Math.min(v.vmo + 4, 999)) add('vmo', 3, 'OVERSPEED', '', ['-VMO/MMO...' + VMO + '/.82']); else if (c.vfe < 350 && V > c.vfe + 4) add('vfe', 3, 'OVERSPEED', '', ['-VFE........' + c.vfe]); else if (a.gear > 0 && V > VLE + 4) add('vle', 3, 'OVERSPEED', '', ['-VLE....280/.67']);
-  a.eng.forEach((e, i) => { if ((e.fail || !e.on) && !a.ground) add('eng' + i, 2, 'ENG ' + (i + 1), e.fail ? 'FAIL' : 'SHUT DOWN', e.fail && e.on ? ['-ENG MODE SEL...IGN', '-THR LEVER ' + (i + 1) + '..IDLE', '-ENG MASTER ' + (i + 1) + '..OFF'] : ['LAND ASAP']); });
+  a.eng.forEach((e, i) => { if (!e.run && !a.ground) add('eng' + i, 2, 'ENG ' + (i + 1), e.fail ? 'FAIL' : 'SHUT DOWN', e.fail && e.on ? ['-ENG MODE SEL...IGN', '-THR LEVER ' + (i + 1) + '..IDLE', '-ENG MASTER ' + (i + 1) + '..OFF'] : ['LAND ASAP']); });
   if (!a.ground && a.gear < 1 && ra(a) < 750 && a.phase === 'APPROACH' && !a.gearDown) add('gear', 3, 'L/G', 'GEAR NOT DOWN');
+  sysAlerts(a, add); if (a.cfg && a.cfg !== 'NORMAL' && a.ground) { if (configFault(a) === a.cfg) add('cfg', 3, 'CONFIG', a.cfg); else a.cfg = ''; } if (a.ground && a.lever >= DETENT.MCT && V < 80 && configFault(a)) a.cfg = configFault(a); w.sort((p, q) => q.lvl - p.lvl);
+  // the voices
+  const h = ra(a); if (a.ground && a.phase === 'TAKEOFF') { if (v.v1 && V >= v.v1) say(a, 'v1', 'V1'); if (v.vr && V >= v.vr) say(a, 'vr', 'ROTATE'); } if (!a.ground && a.phase === 'APPROACH' && a.gamma < 0) for (const [k, s] of [[1000, 'ONE THOUSAND'], [500, 'FIVE HUNDRED'], [100, 'ONE HUNDRED'], [50, 'FIFTY'], [30, 'THIRTY'], [20, 'RETARD']]) if (h <= k && h > k * .6) say(a, k, s);
   a.warn = w; for (const k in a.ack) if (!w.some(x => x.id === k)) delete a.ack[k];
 }
 
 // ---- ready-made situations, each settled for a while so the needles agree with each other
 export const SCENES = {
+  cold: { ground: true, cold: true, x: -.09, y: 0, wp: 0, gear: 1, phase: 'PREFLIGHT', lever: 0, fcuAlt: 5000, fuel: 8000 },
   takeoff: { alt: 0, kt: 0, ground: true, x: .15, y: 0, wp: 6, flap: 1, gear: 1, phase: 'TAKEOFF', lever: 0, fcuAlt: 7000, abrk: 'MAX', spdArm: true, fuel: 8600 },
   climb: { alt: 14000, kt: 290, x: 62, y: 18.5, hdg: 78, wp: 9, phase: 'CLIMB', vert: 'CLB', lat: 'NAV', fcuAlt: 35000, mvert: true, std: true },
   cruise: { alt: 35000, mach: .78, x: -190, y: 51.4, hdg: 106, wp: 1, phase: 'CRUISE', vert: 'ALT', lat: 'NAV', fcuAlt: 35000, std: true },
@@ -271,12 +291,16 @@ export const SCENES = {
   slow: { alt: 8000, kt: 176, x: -60, y: 30, hdg: 60, wp: 3, phase: 'DESCENT', manual: true, lever: 0, stick: .4, fcuAlt: 8000 },
   fast: { alt: 24000, kt: 356, x: -120, y: 40, hdg: 90, wp: 2, phase: 'DESCENT', manual: true, lever: 20, gamma: -5, fcuAlt: 10000, std: true },
   oneEngine: { alt: 9000, kt: 220, x: 45, y: 16, hdg: 78, wp: 9, phase: 'CLIMB', vert: 'V/S', vs: 500, lat: 'HDG', fcuHdg: 78, fcuAlt: 12000, fail: 0, lever: 35, selSpd: 220 },
+  genFault: { alt: 17000, kt: 290, x: 74, y: 21, hdg: 78, wp: 9, phase: 'CLIMB', vert: 'ALT', lat: 'NAV', fcuAlt: 17000, std: true, genFail: 0 },
+  fire: { alt: 11000, kt: 250, x: 52, y: 17, hdg: 78, wp: 9, phase: 'CLIMB', vert: 'ALT', lat: 'NAV', fcuAlt: 11000, std: true, selSpd: 250, fire: 0 },
 };
 export function scene(id, over = {}) {
   const s = { ...SCENES[id], ...over }, a = make(); a.id = id; a.x = s.x * NM; a.y = s.y * NM; a.hdg = s.hdg ?? 90; a.wp = s.wp; a.phase = s.phase; a.std = !!s.std; a.ls = !!s.ls; a.spdArm = !!s.spdArm; a.abrk = s.abrk || ''; a.wind = s.wind || { dir: 285, kt: id === 'takeoff' ? 6 : 48 };
   if (s.fuel) { a.fuel = s.fuel; a.m = W0 + 1400; a.eng.forEach(e => { e.used = 0; }); } if (s.m) a.m = s.m;
   a.flapLever = s.flap || 0; const i = [0, (s.kt || 0) > 180 ? 1 : 2, 3, 4, 5][a.flapLever]; a.flapWas = i === 1 ? 0 : 2; a.conf = i; a.slat = CONF[i].slat; a.flap = CONF[i].flap; a.gear = a.gearDown = s.gear || 0; a.gearDown = !!s.gear;
   a.fcu.alt = s.fcuAlt; a.fcu.hdg = Math.round(s.fcuHdg ?? a.hdg); a.lever = s.lever ?? DETENT.CL;
+  if (s.genFail !== undefined) a.sys.genFail[s.genFail] = true; if (s.fire !== undefined) a.sys.fire[s.fire] = true;
+  if (s.cold) { a.alt = FIELD.elev * FT; a.tas = 0; a.ground = true; a.pitch = a.alpha = a.gamma = 0; a.m = 56000 + a.fuel; a.sys = coldDark(); a.fms = emptyFms(); a.route = []; a.crz = 0; a.perf = { v1: null, vr: null, v2: null, flaps: null, flex: null }; a.eng.forEach(e => Object.assign(e, { on: false, run: false, n1: 0, n2: 0, egt: 25, ff: 0, wob: 0 })); a.vert = a.lat = ''; a.athr = false; a.park = true; a.nz = 1; a.wind = { dir: 285, kt: 6 }; step(a, .05); a.t = 0; return a; }
   if (s.ground) { a.alt = FIELD.elev * FT; a.tas = 0; a.ground = true; a.pitch = 0; a.gamma = 0; a.eng.forEach(e => { e.n1 = 20; e.n2 = 60; e.egt = 430; }); a.vert = ''; a.lat = ''; a.athr = false; a.park = false; a.armLat = ''; for (let k = 0; k < 60; k++) step(a, .05); a.t = 0; return a; }
   a.alt = s.alt * FT; a.tas = s.mach ? s.mach * isa(a.alt).a : tasOf(s.kt * KT, a.alt); a.gamma = s.gamma || 0; a.bank = s.bank || 0;
   if (s.manual) { a.fd = false; a.athr = false; } else { a.ap[0] = true; a.ap[1] = !!s.ap2; a.athr = true; a.vert = s.vert; a.lat = s.lat; a.fcu.mhdg = s.lat !== 'HDG'; a.fcu.mvert = !!s.mvert; if (s.vert === 'V/S') { a.fcu.vs = s.vs; a.fcu.vsOpen = true; } if (['CLB', 'OP CLB', 'DES', 'OP DES', 'V/S'].includes(s.vert)) a.armVert = ['ALT']; }

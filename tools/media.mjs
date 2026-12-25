@@ -10,3 +10,5 @@ for (const [dx, dy, c] of [[4, 4, C.black], [0, 0, C.white]]) text('DARK COCKPIT
 // from interception to the ground, eight times faster than life
 a = P.scene('approach'); const f = []; let t = 0; for (let i = 0; i < 400 && !(a.ground && P.cas(a) < 60); i++) { if (t >= 85 && a.flapLever < 2) P.act(a, 'flaps', 2); if (t >= 115 && !a.gearDown) { P.act(a, 'gear', 1); P.act(a, 'flaps', 3); } if (t >= 135 && a.flapLever < 4) P.act(a, 'flaps', 4); const far = P.ra(a) > 1200 && t > 150 || t < 60; const s = far ? 2.4 : 1.1; P.run(a, s); t += s; ui.now = t; ui.range = 20; N.draw(a, ui); f.push(crop(44, 226, 444, 226, 2)); }
 console.log('frames', f.length); ff(Buffer.concat(f), '888x452', ['-vf', 'split[a][b];[a]palettegen=max_colors=48:stats_mode=full[p];[b][p]paletteuse=dither=none:diff_mode=rectangle'], 'approach.gif');
+// the ceiling, with everything normal: dark
+a = P.run(P.scene('final'), 8); N.draw(a, { ...ui, over: true }); ff(Buffer.from(N.top.buffer), `${W}x${N.OH}`, ['-frames:v', '1', '-vf', 'crop=900:650:230:0'], 'overhead.png');

@@ -2,6 +2,9 @@
 import { W, H, px, C, rgb, onto, clip, box, rim, line, thick, arc, at, disc, poly, outline, text, tiny, dot, bayer } from './gfx.js';
 import * as P from './plane.js';
 import * as Q from './screens.js';
+import * as O from './overhead.js';
+import { KEYS, screen, plateKeys } from './mcdu.js';
+import { lit } from './systems.js';
 const { clamp, RAD, KT, FT, NM } = P;
 const M = [[24, 29, 35], [38, 46, 54], [54, 65, 75], [70, 83, 95], [88, 102, 114], [108, 122, 133], [136, 149, 158]].map(c => rgb(...c));
 const LAB = rgb(208, 214, 212), LIT = rgb(255, 190, 96), BLK = rgb(18, 20, 23), KNOB = [rgb(52, 56, 60), rgb(150, 152, 146), rgb(206, 206, 196), rgb(238, 238, 228)];
@@ -25,15 +28,17 @@ export const HOT = [
   ['master', 292, 142, 34, 44], ['master', 1034, 142, 34, 44], ['sidestick', 60, 500, 84, 150], ['sidestick', 1216, 500, 84, 150],
   ['mcdu', 446, 668, 130, 204], ['mcdu', 784, 668, 130, 204], ['ecp', 584, 668, 192, 66], ['thrust', 610, 742, 140, 130], ['trim', 586, 742, 22, 130], ['trim', 752, 742, 22, 130],
   ['spdbrk', 446, 880, 130, 98], ['engmaster', 584, 880, 192, 48], ['parkbrk', 584, 934, 192, 44], ['flaps', 784, 880, 130, 98],
-].map(([id, x, y, w, h]) => ({ id, b: [x, y, w, h] }));
+].map(([id, x, y, w, h]) => ({ id, b: [x, y, w, h] })).concat(O.PANELS.map(({ id, b }) => ({ id, b: [b[0], b[1] - O.OH, b[2], b[3]] })));
+export { OH, top } from './overhead.js';
 export const boxOf = id => HOT.find(h => h.id === id)?.b;
 export const hit = (x, y) => HOT.filter(({ b }) => x >= b[0] && y >= b[1] && x < b[0] + b[2] && y < b[1] + b[3]).sort((m, n) => m.b[2] * m.b[3] - n.b[2] * n.b[3])[0];
-export const AREAS = { whole: [0, 0, W, H], captain: [40, 226, 450, 226], centre: [472, 226, 416, 440], shield: [286, 96, 788, 120], pedestal: [436, 660, 488, 325] };
+export const AREAS = { whole: [0, 0, W, H], overhead: [230, -O.OH, 900, O.OH], front: [30, 0, 860, 660], captain: [40, 226, 450, 226], centre: [472, 226, 416, 440], shield: [286, 96, 788, 120], pedestal: [436, 660, 488, 325], mcdu: [440, 662, 142, 216] };
 const shieldTop = x => 98 + ((x - 680) / 680) ** 2 * 26;
 
 const base = new Uint32Array(W * H);
 function knobBase(x, y, r, label) { disc(x, y + 1, r + 3, M[1]); arc(x, y, r + 4, 0, 360, M[5]); if (label) tiny(label, x, y - r - 10, LAB, 1); }
 export function paint() {
+  O.paint();
   onto(base); clip(); box(0, 0, W, H, rgb(9, 11, 14));
   for (let y = 440; y < H; y++) for (let x = 0; x < W; x++) dot(x, y, bayer(x, y) < .35 - (y - 440) / 900 ? rgb(20, 24, 30) : rgb(11, 13, 17));   // the dark under the panel
   for (let x = 0; x < W; x++) { const t = Math.round(shieldTop(x)); for (let y = t; y < 216; y++) { const v = y < t + 5 ? .6 : y < t + 8 ? 1.4 : 3.2 - (y - t) / 90 + (seed(x, y) > .985 ? .6 : 0); dot(x, y, tone(v, x, y)); } box(x, 216, 1, 6, BLK); }
@@ -60,7 +65,7 @@ export function paint() {
   onto();
 }
 function placard() { box(486, 346, 80, 80, BLK); rim(486, 346, 80, 80, M[4]); tiny('SPEED LIMIT', 526, 350, C.white, 1); [['VMO', '350/.82'], ['VLE', '280/.67'], ['1', '230 KT'], ['1+F', '215 KT'], ['2', '200 KT'], ['3', '185 KT'], ['FULL', '177 KT']].forEach(([a, b], i) => { tiny(a, 491, 361 + i * 9, LAB); tiny(b, 561, 361 + i * 9, C.white, 2); }); }
-function mcduPlate(x, y) { plate(x, y, 130, 204, 3.3); box(x + 9, y + 7, 112, 76, M[0]); for (let i = 0; i < 6; i++) { box(x + 2, y + 19 + i * 10, 5, 5, BLK); box(x + 123, y + 19 + i * 10, 5, 5, BLK); } const K = ['DIR', 'PROG', 'PERF', 'INIT', 'DATA', '', 'F-PL', 'RAD', 'FUEL', 'SEC', 'ATC', 'MENU']; K.forEach((s, i) => { const bx = x + 8 + (i % 6) * 19, by = y + 90 + (i / 6 | 0) * 12; box(bx, by, 17, 10, BLK); rim(bx, by, 17, 10, M[1]); tiny(s, bx + 9, by + 3, LAB, 1); }); 'ABCDEFGHIJKLMNOPQRSTUVWXYZ/'.split('').forEach((s, i) => { const bx = x + 56 + (i % 5) * 14, by = y + 118 + (i / 5 | 0) * 14; box(bx, by, 11, 11, BLK); tiny(s, bx + 6, by + 3, LAB, 1); }); '123456789.0+'.split('').forEach((s, i) => { const cx = x + 15 + (i % 3) * 14, cy = y + 146 + (i / 3 | 0) * 14; disc(cx, cy, 5, BLK); tiny(s, cx + .5, cy - 2, LAB, 1); }); }
+function mcduPlate(x, y) { plate(x, y, 130, 204, 3.3); box(x + 9, y + 6, 112, 96, M[0]); plateKeys(x, y, LAB, BLK, M[1], disc); }
 export const leverY = d => 752 + (45 - d) / 65 * 104;
 
 function knob(x, y, r, ang, tip = true) { disc(x, y, r, KNOB[0]); disc(x, y - 1, r - 1, KNOB[1]); disc(x - 1, y - 2, r - 3, KNOB[2]); arc(x, y - 1, r - 1, 300, 420, KNOB[3]); if (tip) { const p = at(x, y - 1, r - 2, ang), q = at(x, y - 1, r * .3, ang); thick(q[0], q[1], p[0], p[1], BLK); } }
@@ -75,7 +80,7 @@ function outside(a) {
     if (e > 0) { const cl = puff(u * .16, e * .75) + puff(u * .47 + 9, e * 2.1) * .5, v = 5 - e * (.42 + hi * .28); c = cl > .93 && e < 9 && e > .5 && (cl - .93) * 9 > b ? (puff(u * .47 + 9, e * 2.1 + .8) > .45 ? sky[4] : sky[5]) : sky[clamp(Math.floor(v + b), 0, 5)]; } else { const d = Math.max(60, a.alt - 30) / Math.tan(Math.max(.05, -e + .02) * RAD), n = seed(Math.floor((u * 9) / 3), Math.floor(Math.log(d) * 9)); c = land[clamp(Math.floor(Math.min(3, -e * .8) + b + (n > .7 ? .6 : 0)), 0, 3)]; } box(x, y, 2, 2, c); }
   // the runway, when it is in front of the nose
   const see = (X, Y) => { const dx = X - a.x, dy = Y - a.y, hr = a.hdg * RAD, fw = dx * Math.sin(hr) + dy * Math.cos(hr), rt = dx * Math.cos(hr) - dy * Math.sin(hr); return [fw, rt]; }, E = P.FIELD.elev * FT - a.alt - (a.ground ? 5 : 0), quad = (x0, x1, y0, y1, c) => { let p = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(q => see(...q)); const out = []; p.forEach((q, i) => { const n = p[(i + 1) % 4], near = 25; if (q[0] > near) out.push(q); if ((q[0] > near) !== (n[0] > near)) { const t = (near - q[0]) / (n[0] - q[0]); out.push([near, q[1] + (n[1] - q[1]) * t]); } }); if (out.length < 3) return; const pt = Math.tan(a.pitch * RAD); poly(out.map(([fw, rt]) => { const v = (E / fw - pt) * f, r = rt / fw * f; return [EYE + r * cs + v * sn, cy - v * cs + r * sn].map(z => clamp(z, -3000, 4000)); }), c); };
-  if (Math.hypot(a.x, a.y) < 15 * NM) { clip(0, 0, W, 124); quad(0, P.FIELD.len, -28, 28, rgb(70, 74, 78)); if (Math.abs(a.x) < 9000) { for (let i = 0; i < 24; i++) quad(120 + i * 120, 170 + i * 120, -1, 1, C.white); for (const s of [-1, 1]) for (let i = 1; i < 5; i++) quad(12, 48, s * i * 5, s * i * 5 + 3 * s, C.white); } clip(); }
+  if (Math.hypot(a.x, a.y) < 15 * NM) { clip(0, 0, W, 124); if (a.x < 100 && a.ground) { quad(-400, 10, -11, 11, rgb(84, 88, 90)); quad(-400, 60, -.4, .4, C.yel); } quad(0, P.FIELD.len, -28, 28, rgb(70, 74, 78)); if (Math.abs(a.x) < 9000) { for (let i = 0; i < 24; i++) quad(120 + i * 120, 170 + i * 120, -1, 1, C.white); for (const s of [-1, 1]) for (let i = 1; i < 5; i++) quad(12, 48, s * i * 5, s * i * 5 + 3 * s, C.white); } clip(); }
 }
 function post() { for (let y = 0; y < 104; y++) { const w = 13 + y * .06; box(680 - w, y, w * 2, 1, y % 2 ? M[1] : M[0]); box(680 - w, y, 2, 1, M[3]); } }
 
@@ -83,36 +88,36 @@ export function draw(a, ui) {
   outside(a); post();
   // lay the metal over the window, leaving the glass
   for (let x = 0; x < W; x++) { const t = Math.round(shieldTop(x)); for (let y = t; y < 126; y++) px[y * W + x] = base[y * W + x]; } px.set(base.subarray(126 * W), 126 * W);
-  Q.pfd(a, ...DU.pfd1); copy(DU.pfd1, DU.pfd2); Q.nd(a, ...DU.nd1, ui.mode, ui.range); copy(DU.nd1, DU.nd2); Q.ewd(a, ...DU.ewd); Q.sd(a, ...DU.sd, ui.page || Q.autoPage(a)); Q.isis(a, 484, 246);
+  if (ui.over !== false) O.draw(a, ui);
+  const tube = (k, f) => { if (!Q.asleep(a, k, ...DU[k])) f(); }; tube('pfd1', () => Q.pfd(a, ...DU.pfd1)); tube('pfd2', () => copy(DU.pfd1, DU.pfd2)); tube('nd1', () => Q.nd(a, ...DU.nd1, ui.mode, ui.range)); tube('nd2', () => copy(DU.nd1, DU.nd2)); tube('ewd', () => Q.ewd(a, ...DU.ewd)); tube('sd', () => Q.sd(a, ...DU.sd, ui.page || Q.autoPage(a))); Q.isis(a, 484, 246); const pw = a.sys.pw.ess, dc = a.sys.pw.dcEss;
   // flight control unit
   const f = a.fcu, Y = C.lcd, T = P.targetSpeed(a), num = (s, x, dot1) => { text(s, x, 132, Y); if (dot1) disc(x + s.length * 6 + 5, 135, 2, Y); };
-  tiny(f.mach && !f.mspd ? 'MACH' : 'SPD', 512, 124, Y); num(f.mspd ? '---' : f.mach ? '.' + String(f.spd).padStart(2, '0') : String(f.spd), 512, f.mspd); tiny('HDG', 580, 124, Y); num(f.mhdg ? '---' : String(f.hdg).padStart(3, '0'), 580, f.mhdg); tiny('LAT', 610, 124, Y); text('HDG V/S', 680, 132, Y, 1); tiny('ALT', 730, 124, Y); num(String(f.alt).padStart(5, '0'), 730, f.mvert); tiny('LVL/CH', 762, 124, Y); tiny('V/S', 812, 124, Y); num(f.vsOpen ? (f.vs < 0 ? '-' : '+') + String(Math.abs(f.vs)).padStart(4, '0') : '-----', 806);
+  if (pw) { tiny(f.mach && !f.mspd ? 'MACH' : 'SPD', 512, 124, Y); num(f.mspd ? '---' : f.mach ? '.' + String(f.spd).padStart(2, '0') : String(f.spd), 512, f.mspd); tiny('HDG', 580, 124, Y); num(f.mhdg ? '---' : String(f.hdg).padStart(3, '0'), 580, f.mhdg); tiny('LAT', 610, 124, Y); text('HDG V/S', 680, 132, Y, 1); tiny('ALT', 730, 124, Y); num(String(f.alt).padStart(5, '0'), 730, f.mvert); tiny('LVL/CH', 762, 124, Y); tiny('V/S', 812, 124, Y); num(f.vsOpen ? (f.vs < 0 ? '-' : '+') + String(Math.abs(f.vs)).padStart(4, '0') : '-----', 806); }
   knob(535, 170, 13, T.kt * 6); knob(604, 170, 13, f.hdg * 3); knob(751, 170, 13, f.alt * .072); arc(751, 170, 16, f.step === 100 ? 310 : 30, f.step === 100 ? 330 : 50, C.white); knob(825, 170, 13, f.vs * .045);
   button(652, 158, 25, 17, 'AP1', a.ap[0]); button(683, 158, 25, 17, 'AP2', a.ap[1]); button(662, 184, 36, 18, 'A/THR', a.athr); button(588, 191, 32, 16, 'LOC', a.armLat === 'LOC' && !a.armVert.includes('G/S') || a.lat.startsWith('LOC') && !(a.vert.startsWith('G/S') || a.armVert.includes('G/S') || a.vert === 'LAND')); button(736, 191, 34, 16, 'EXPED', false); button(808, 191, 36, 16, 'APPR', a.armVert.includes('G/S') || a.vert.startsWith('G/S') || ['LAND', 'FLARE'].includes(a.vert));
-  for (const s of [0, 1]) { const X = x => s ? 1360 - x : x; text(a.std ? 'STD' : a.qnh, X(395), 125, Y, 1); knob(X(394), 163, 9, a.qnh * 8); knob(X(436), 163, 9, -90 + Q.NDMODES.indexOf(ui.mode) * 60); knob(X(473), 163, 9, -100 + Q.RANGES.indexOf(ui.range) * 40); const l = s ? 948 : 374; button(l, 186, 18, 16, 'FD', a.fd); button(l + 20, 186, 18, 16, 'LS', a.ls);
-    const w = a.warn.filter(q => !a.ack[q.id]), red = w.some(q => q.lvl === 3) && a.t * 2 % 1 < .6, amb = w.some(q => q.lvl === 2), x = s ? 1034 : 292; box(x + 1, 143, 32, 18, red ? C.red : BLK); tiny('MASTER', x + 17, 146, red ? C.white : M[2], 1); tiny('WARN', x + 17, 153, red ? C.white : M[2], 1); box(x + 1, 166, 32, 18, amb ? C.amber : BLK); tiny('MASTER', x + 17, 169, amb ? BLK : M[2], 1); tiny('CAUT', x + 17, 176, amb ? BLK : M[2], 1); }
+  for (const s of [0, 1]) { const X = x => s ? 1360 - x : x; if (pw) text(a.std ? 'STD' : a.qnh, X(395), 125, Y, 1); knob(X(394), 163, 9, a.qnh * 8); knob(X(436), 163, 9, -90 + Q.NDMODES.indexOf(ui.mode) * 60); knob(X(473), 163, 9, -100 + Q.RANGES.indexOf(ui.range) * 40); const l = s ? 948 : 374; button(l, 186, 18, 16, 'FD', a.fd && pw); button(l + 20, 186, 18, 16, 'LS', a.ls);
+    const w = a.warn.filter(q => !a.ack[q.id]), red = (w.some(q => q.lvl === 3) || a.sys.test && a.sys.pw.dc) && a.t * 2 % 1 < .6, amb = w.some(q => q.lvl === 2), x = s ? 1034 : 292; box(x + 1, 143, 32, 18, red ? C.red : BLK); tiny('MASTER', x + 17, 146, red ? C.white : M[2], 1); tiny('WARN', x + 17, 153, red ? C.white : M[2], 1); box(x + 1, 166, 32, 18, amb ? C.amber : BLK); tiny('MASTER', x + 17, 169, amb ? BLK : M[2], 1); tiny('CAUT', x + 17, 176, amb ? BLK : M[2], 1); }
   // gear, brakes, clock
-  for (let i = 0; i < 3; i++) { const x = 795 + i * 27; box(x, 248, 24, 28, BLK); rim(x, 248, 24, 28, M[2]); const mv = a.gear > 0 && a.gear < 1 || (a.gearDown ? a.gear < 1 : a.gear > 0); if (mv) text('UNLK', x + 12, 251, C.red, 1); if (a.gear === 1) { outline([[x + 5, 264], [x + 18, 264], [x + 11.5, 273]], C.green); poly([[x + 7, 265], [x + 16, 265], [x + 11.5, 271]], C.green); } }
-  ['LO', 'MED', 'MAX'].forEach((n, i) => { const x = 795 + i * 27, on = a.abrk === n; box(x, 298, 24, 28, BLK); rim(x, 298, 24, 28, M[2]); if (on && a.abrkOn) tiny('DECEL', x + 13, 302, C.green, 1); if (on) text('ON', x + 12, 309, C.cyan, 1); tiny(n, x + 12, 319, LIT, 1); });
+  for (let i = 0; i < 3; i++) { const x = 795 + i * 27; box(x, 248, 24, 28, BLK); rim(x, 248, 24, 28, M[2]); const mv = a.gear > 0 && a.gear < 1 || (a.gearDown ? a.gear < 1 : a.gear > 0); if (dc && mv) text('UNLK', x + 12, 251, C.red, 1); if (dc && a.gear === 1) { outline([[x + 5, 264], [x + 18, 264], [x + 11.5, 273]], C.green); poly([[x + 7, 265], [x + 16, 265], [x + 11.5, 271]], C.green); } }
+  ['LO', 'MED', 'MAX'].forEach((n, i) => { const x = 795 + i * 27, on = a.abrk === n && dc; box(x, 298, 24, 28, BLK); rim(x, 298, 24, 28, M[2]); if (on && a.abrkOn) tiny('DECEL', x + 13, 302, C.green, 1); if (on) text('ON', x + 12, 309, C.cyan, 1); tiny(n, x + 12, 319, LIT, 1); });
   box(790, 346, 86, 80, BLK); const [h, m, s] = Q.clock(a), z = v => String(v).padStart(2, '0'); tiny('CHR', 833, 350, LAB, 1); box(800, 357, 66, 14, C.lcd0); text(z(Math.floor(a.t / 60) % 60) + ':' + z(Math.floor(a.t) % 60), 833, 361, C.green, 1); tiny('UTC', 833, 375, LAB, 1); box(796, 382, 74, 15, C.lcd0); text(z(h) + ':' + z(m) + ':' + z(s), 833, 386, C.green, 1); tiny('ET', 833, 401, LAB, 1); box(800, 408, 66, 14, C.lcd0); text('01:' + z(m), 833, 412, C.green, 1);
   const gy = a.gearDown ? 544 : 480; box(806, Math.min(gy, 512), 4, Math.abs(gy - 512), M[5]); disc(808, gy, 9, KNOB[0]); disc(808, gy - 1, 8, KNOB[1]); disc(807, gy - 2, 5, KNOB[2]); disc(808, gy - 1, 2, KNOB[0]);
   const p = at(861, 486, 14, -60 + 100); line(861, 486, p[0], p[1], C.white); for (const q of [-1, 1]) { const e = at(861, 488, 12, q * (130 - a.brake * 70)); line(861, 488, e[0], e[1], C.green); }
   for (const x of [102, 1258]) { const dx = a.stick.x * 14, dy = -a.stick.y * 7; poly([[x - 26, 624], [x + 26, 624], [x + 14 + dx * .4, 596], [x - 14 + dx * .4, 596]], M[1]); for (let i = 0; i < 4; i++) line(x - 24 + i * 3, 620 - i * 7, x + 24 - i * 3, 620 - i * 7, M[3]); poly([[x - 7 + dx * .4, 600], [x + 7 + dx * .4, 600], [x + 9 + dx, 528 + dy], [x - 6 + dx, 520 + dy]], BLK); poly([[x - 9 + dx, 540 + dy], [x + 9 + dx, 540 + dy], [x + 11 + dx, 514 + dy], [x + 2 + dx, 506 + dy], [x - 8 + dx, 512 + dy]], M[1]); line(x - 8 + dx, 512 + dy, x - 9 + dx, 540 + dy, M[4]); line(x - 7 + dx * .4, 600, x - 7 + dx, 541 + dy, M[3]); disc(x + 4 + dx, 514 + dy, 3, C.red); }
   // pedestal
-  for (const x of [446, 784]) mcdu(a, x + 9, 675); ecp(a, ui);
+  for (const x of [446, 784]) screen(a, x + 9, 675); ecp(a, ui);
   const ph = (a.alpha * 9 + a.x / 900) % 18; for (const x of [589, 755]) { for (let i = -1; i < 8; i++) { const y = 744 + i * 18 + ph, y0 = Math.max(744, y), y1 = Math.min(870, y + 9); if (y1 > y0) box(x + 2, y0, 12, y1 - y0, M[1]); if (i === 3) { box(x + 1, clamp(y, 744, 860), 14, 8, C.white); } } box(x, 744, 2, 126, M[4]); box(x + 14, 744, 2, 126, M[0]); }
-  const ly = leverY(a.lever); for (const x of [651, 685]) { box(x + 9, ly, 6, 866 - ly, M[3]); box(x + 9, ly, 2, 866 - ly, M[5]); box(x - 2, ly - 9, 28, 17, BLK); box(x - 1, ly - 8, 26, 5, M[3]); box(x - 1, ly - 8, 26, 1, M[6]); box(x - 1, ly + 5, 26, 1, M[1]); } disc(649, ly - 1, 2, C.red); disc(711, ly - 1, 2, C.red);
+  for (const x of [651, 685]) { const ly = leverY(a.idle[x > 660 ? 1 : 0] ? 0 : a.lever); if (x < 660) disc(649, ly - 1, 2, C.red); else disc(711, ly - 1, 2, C.red); box(x + 9, ly, 6, 866 - ly, M[3]); box(x + 9, ly, 2, 866 - ly, M[5]); box(x - 2, ly - 9, 28, 17, BLK); box(x - 1, ly - 8, 26, 5, M[3]); box(x - 1, ly - 8, 26, 1, M[6]); box(x - 1, ly + 5, 26, 1, M[1]); }
   const sy = a.spdArm ? 900 : 903 + a.spd * 60; box(505, sy - 5, 12, 10, KNOB[0]); box(500, sy - (a.spdArm ? 10 : 6), 22, 9, BLK); box(501, sy - (a.spdArm ? 9 : 5), 20, 2, M[5]); if (a.spdArm) box(508, sy - 1, 6, 5, C.white);
   const fy = 902 + a.flapLever * 15; box(840, fy - 5, 18, 10, BLK); box(841, fy - 4, 16, 2, M[5]); poly([[838, fy - 4], [846, fy - 9], [853, fy - 9], [860, fy - 4]], M[2]);
-  a.eng.forEach((e, i) => { const x = i ? 732 : 628, y = e.on ? 900 : 912; box(x - 4, 896, 9, 24, BLK); disc(x, y, 5, KNOB[1]); disc(x - 1, y - 1, 3, KNOB[3]); if (e.fail) { box(x - 12, 921, 25, 6, BLK); tiny('FAULT', x + 1, 921, C.amber, 1); } }); knob(680, 912, 8, a.eng.some(e => e.fail) ? 45 : 0); knob(680, 960, 11, a.park ? 60 : -60);
-  // what is being looked at
-  const b = ui.sel && (ui.selBox || boxOf(ui.sel)); if (b) { const t = Math.floor(ui.now * 3) % 2, [x, y, w, hh] = [b[0] - 3 - t, b[1] - 3 - t, b[2] + 6 + t * 2, b[3] + 6 + t * 2], n = Math.min(14, w / 3 | 0, hh / 3 | 0), c = ui.good === false ? C.red : ui.good ? C.green : C.yel; for (const [X, Yy, sx, sy2] of [[x, y, 1, 1], [x + w - 1, y, -1, 1], [x, y + hh - 1, 1, -1], [x + w - 1, y + hh - 1, -1, -1]]) { box(sx > 0 ? X : X - n + 1, sy2 > 0 ? Yy : Yy - 1, n, 2, c); box(sx > 0 ? X : X - 1, sy2 > 0 ? Yy : Yy - n + 1, 2, n, c); } }
+  a.eng.forEach((e, i) => { const x = i ? 732 : 628, y = e.on ? 900 : 912; box(x - 4, 896, 9, 24, BLK); disc(x, y, 5, KNOB[1]); disc(x - 1, y - 1, 3, KNOB[3]); const fire = a.sys.fire[i] || a.sys.test === String(i + 1); if (e.fail || fire) { box(x - 12, 921, 25, 6, BLK); tiny(fire ? 'FIRE' : 'FAULT', x + 1, 921, fire ? C.red : C.amber, 1); } }); knob(680, 912, 8, a.sys.mode * 45); knob(680, 960, 11, a.park ? 60 : -60);
+  // what is being looked at, on the panel or on the ceiling
+  for (let b of ui.marks || (ui.sel ? [ui.selBox || boxOf(ui.sel)] : [])) {
+    if (!b) continue; const over = b[1] < 0; if (over) { b = [b[0], b[1] + O.OH, b[2], b[3]]; onto(O.top); clip(0, 0, W, O.OH); } const t = Math.floor(ui.now * 3) % 2, [x, y, w, hh] = [b[0] - 3 - t, b[1] - 3 - t, b[2] + 6 + t * 2, b[3] + 6 + t * 2], n = Math.max(3, Math.min(14, w / 3 | 0, hh / 3 | 0)), c = ui.good === false ? C.red : ui.good ? C.green : C.yel;
+    for (const [X, Yy, sx, sy2] of [[x, y, 1, 1], [x + w - 1, y, -1, 1], [x, y + hh - 1, 1, -1], [x + w - 1, y + hh - 1, -1, -1]]) { box(sx > 0 ? X : X - n + 1, sy2 > 0 ? Yy : Yy - 1, n, 2, c); box(sx > 0 ? X : X - 1, sy2 > 0 ? Yy : Yy - n + 1, 2, n, c); } if (over) { clip(); onto(); }
+  }
 }
 const copy = ([x0, y0], [x1, y1]) => { for (let j = 0; j < 200; j++) px.copyWithin((y1 + j) * W + x1, (y0 + j) * W + x0, (y0 + j) * W + x0 + 200); };
-function mcdu(a, x, y) {
-  box(x, y, 112, 76, C.black); clip(x, y, 112, 76); text('F-PLN', x + 4, y + 2, C.white); text('DRK32', x + 78, y + 2, C.white); tiny('TIME  SPD/ALT', x + 52, y + 12, C.white); const w = P.targetSpeed(a); let t = 0, px0 = a.x, py = a.y; const g = Math.max(100, P.groundVel(a).gs), now = Q.clock(a);
-  P.ROUTE.slice(a.wp, a.wp + 5).forEach((r, i) => { t += Math.hypot(r.x - px0, r.y - py) / NM / g * 60; px0 = r.x; py = r.y; const m = now[0] * 60 + now[1] + Math.round(t), c = i ? C.green : C.white; text(r.id, x + 2, y + 20 + i * 10, c); text(String(Math.floor(m / 60) % 24).padStart(2, '0') + String(m % 60).padStart(2, '0'), x + 44, y + 20 + i * 10, c); text(r.id === 'RW09' ? P.speeds(a).vapp.toFixed(0) : w.m && a.phase !== 'DESCENT' ? '.' + Math.round(w.m * 100) : P.ROUTE.indexOf(r) > 6 ? '250' : Math.round(w.kt), x + 108, y + 20 + i * 10, c, 2); }); clip();
-}
 export const ECP = [['T.O', 'TO CONFIG'], ['EMER', 'EMER CANC'], ['ENG', 'ENG'], ['BLED', 'BLEED'], ['PRES', 'PRESS'], ['ELEC', 'ELEC'], ['HYD', 'HYD'], ['FUEL', 'FUEL'], ['CLR', 'CLR'], ['STS', 'STS'], ['APU', 'APU'], ['COND', 'COND'], ['DOOR', 'DOOR'], ['WHL', 'WHEEL'], ['FCTL', 'F/CTL'], ['ALL', 'ALL']];
 export const ecpBox = i => [591 + (i % 8) * 23, 684 + (i / 8 | 0) * 24, 20, 18];
 function ecp(a, ui) { tiny('ECAM', 680, 673, LAB, 1); ECP.forEach(([s, id], i) => { const [x, y, w, h] = ecpBox(i), on = ui.page === id || id === 'CLR' && a.warn.length; box(x, y, w, h, BLK); rim(x, y, w, h, M[2]); tiny(s, x + 10.5, y + 9, on ? C.white : LIT, 1); if (on) box(x + 4, y + 3, 12, 2, id === 'CLR' ? C.amber : C.green); }); }

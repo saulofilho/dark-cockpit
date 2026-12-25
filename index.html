@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DARK COCKPIT</title>
-<meta name="description" content="Learn to read an airliner cockpit. A living pixel-art panel of the Airbus A320: click it, fly it, test yourself.">
+<meta name="description" content="Learn to read an airliner cockpit. A working pixel-art cockpit of the Airbus A320, with a guide that takes you from dark to landing.">
 <meta property="og:title" content="DARK COCKPIT">
-<meta property="og:description" content="Learn to read an airliner cockpit, one instrument at a time.">
+<meta property="og:description" content="A working A320 cockpit in pixel art, and a guide from cold and dark to landing.">
 <meta property="og:image" content="https://saulofilho.github.io/dark-cockpit/media/card.png">
 <link rel="icon" href="favicon.svg">
 <link rel="stylesheet" href="src/style.css">
@@ -19,9 +19,11 @@
 </header>
 <main>
   <section id="stage" aria-label="Cockpit panel">
-    <canvas id="c" width="1360" height="985" tabindex="0" aria-label="A320 cockpit panel"></canvas>
+    <canvas id="c" width="1360" height="1635" tabindex="0" aria-label="A320 cockpit panel"></canvas>
     <div id="areas"></div>
     <div id="tip" hidden></div>
+    <div id="pop" hidden></div>
+    <div id="call" role="status"></div>
   </section>
   <aside id="side" aria-live="off"></aside>
 </main>
