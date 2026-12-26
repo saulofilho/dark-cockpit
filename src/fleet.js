@@ -6,6 +6,7 @@ export const FLEET = [
     ['e190', 'Embraer E190', ['Almost everything is automatic, and the colour tells you who is in command.', 'Quase tudo é automático, e a cor diz quem está no comando.'], 13]] },
   { title: ['Military', 'Militares'], list: [
     ['f14', 'F-14A Tomcat', ['Needles instead of colour screens, wings that move, and a ship to land on.', 'Ponteiros no lugar de telas coloridas, asas que se mexem e um navio para pousar.'], 14],
+    ['rio', 'F-14A Tomcat, RIO', ['The back seat, with no stick at all. You work the radar, find who is out there, and tell the pilot where to go.', 'O assento de trás, sem manche nenhum. Você cuida do radar, descobre quem está lá fora e diz ao piloto aonde ir.'], 17],
     ['a29', 'A-29 Super Tucano', ['One propeller, one engine, one pilot. The speed is always yours.', 'Uma hélice, um motor, um piloto. A velocidade é sempre com você.'], 13],
     ['f5', 'F-5E Tiger II', ['Two small engines with afterburners, no autopilot, and a parachute to stop.', 'Dois motores pequenos com pós-combustão, nenhum piloto automático e um paraquedas para frear.'], 15],
     ['m3', 'Mirage III', ['A triangle with one big engine, a throttle that twists, and a panel that speaks French.', 'Um triângulo com um motor grande, uma manete que gira e um painel que fala francês.'], 16]] },

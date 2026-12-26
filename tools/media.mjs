@@ -19,6 +19,8 @@ a = P.run(P.scene('final'), 8); N.draw(a, { ...ui, over: true }); ff(Buffer.from
 { const Q = await import('../src/e190/plane.js'), M = await import('../src/e190/panel.js'); M.paint(); M.draw(Q.run(Q.scene('final'), 8), { mode: 'MAP', range: 20, page: null, now: 0 }); ff(crop(0, 0, W, 985), `${W}x985`, ['-frames:v', '1'], 'panel-190.png'); ff(Buffer.from(M.top.buffer), `${W}x${M.OH}`, ['-frames:v', '1', '-vf', 'crop=904:650:228:0'], 'overhead-190.png'); }
 // the F-14, in the groove
 { const Q = await import('../src/f14/plane.js'), M = await import('../src/f14/panel.js'); M.paint(); M.draw(Q.run(Q.scene('groove'), 22), { now: 0 }); ff(crop(0, 0, W, 985), `${W}x985`, ['-frames:v', '1'], 'panel-f14.png'); }
+// the back seat of the F-14, with five aeroplanes on the map
+{ const Q = await import('../src/rio/plane.js'), M = await import('../src/rio/panel.js'); M.paint(); const b = Q.run(Q.scene('crowd'), 20); b.tid.hook = { k: 'trk', id: 'C' }; M.draw(b, { now: 0 }); ff(crop(0, 0, W, 985), `${W}x985`, ['-frames:v', '1'], 'panel-rio.png'); }
 // the A-29, on short final
 { const Q = await import('../src/a29/plane.js'), M = await import('../src/a29/panel.js'); M.paint(); M.draw(Q.run(Q.scene('final'), 50), { now: 0 }); ff(crop(0, 0, W, 985), `${W}x985`, ['-frames:v', '1'], 'panel-a29.png'); }
 // the F-5E, on short final

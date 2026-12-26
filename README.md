@@ -3,11 +3,11 @@
 ![LEARN TO FLY: a pixelated photo of a pilot with a moustache and a headset, winking in a red-lit cockpit](media/cover.png)
 
 Working cockpits in pixel art, made for learning: the **Airbus A320**,
-the **Boeing 737-800**, the **Embraer E190**, and four military ones: the front seat of an
+the **Boeing 737-800**, the **Embraer E190**, and four military ones: both seats of the
 **F-14A Tomcat**, the **A-29 Super Tucano**, the **F-5E Tiger II** and the **Mirage III**. A guide shows you one control at a time and waits
 while you use it. In the browser, in English and Portuguese.
 
-All seven are complete: from a dark, parked aeroplane to a landing and back to dark.
+All eight cockpits are complete: from a dark, parked aeroplane to a landing and back to dark.
 
 The first thing to learn is an Airbus idea, the dark cockpit: when all is normal,
 the lights are out. If something is lit, it wants you to look.
@@ -19,9 +19,9 @@ the lights are out. If something is lit, it wants you to look.
 ![The aircraft door opens onto a warm vestibule, and a dark cockpit behind it](media/door.gif)
 
 The page opens on the door of an aeroplane. Click it: the lever lifts, the door
-slides away, and inside you find what this is and the seven aeroplanes to choose
+slides away, and inside you find what this is and the eight cockpits to choose
 from. The name at the top of the simulator takes you back there. An address with
-`?plane=a320` (or `b738`, `e190`, `f14`, `a29`, `f5`, `m3`) skips the door.
+`?plane=a320` (or `b738`, `e190`, `f14`, `rio`, `a29`, `f5`, `m3`) skips the door.
 
 Choose an aeroplane there, and the captain says hello before you sit down. A click
 or any key skips him, and he stays away if your system asks for less motion.
@@ -30,7 +30,7 @@ or any key skips him, and he stays away if your system asks for less motion.
 
 ## What you can do
 
-- **Guide**: twelve chapters on the A320 and the 737, thirteen on the E190, fourteen on the F-14, thirteen on the A-29,
+- **Guide**: twelve chapters on the A320 and the 737, thirteen on the E190, fourteen in the front seat of the F-14, seventeen in the back, thirteen on the A-29,
   fifteen on the F-5, sixteen on the Mirage. Each step marks a control in yellow, says what to
   do and why, waits for you, and checks the aeroplane itself. "Do it for me"
   shows the move when you are stuck.
@@ -38,7 +38,7 @@ or any key skips him, and he stays away if your system asks for less motion.
   about what it shows right now. Most entries also name the same thing in the
   other aeroplanes, with a button that takes you there.
 - **Fly**: twelve situations on the A320, thirteen on the 737 and on the E190,
-  sixteen on the F-14 and on the A-29, seventeen on the F-5 and on the Mirage,
+  sixteen in each seat of the F-14 and on the A-29, seventeen on the F-5 and on the Mirage,
   with no teacher, from cold and dark to an engine fire. Click any control on the panel to use it.
 - **Test**: ten questions a round, on the front panel, the ceiling and the flight computer.
   Find the switch, read the page, spot the one light or knob that is out of place.
@@ -152,6 +152,36 @@ units, whatever the weight.
 
 Every lesson that has a cousin in an airliner points to it.
 
+### The back seat of the F-14A
+
+![The back seat of the F-14A, five aeroplanes on the round tube](media/panel-rio.png)
+
+There is no stick, no throttle and almost no view. You are the radar intercept
+officer: you work the radar, decide who is out there, and tell the pilot where to
+go. One tube shows what the antenna hears, raw. The other is a map drawn by a
+computer from 1973. The pilot is simulated, and does what you ask.
+
+| Chapter | You learn to |
+| --- | --- |
+| First look | tell the two screens apart, and talk to the pilot |
+| Read the round tube | read a symbol, change the scale, hook somebody and ask his height |
+| Sweep the sky | choose a mode, a width and a height for the beam |
+| Take hold of one | lock on by hand, and know what it costs |
+| Wake the back seat | coolant before radar, then everything that listens or talks |
+| Teach it where it is | align the gyros on a ship that moves |
+| "Ready" | send the pilot to the catapult, then let the radar transmit |
+| Find him | answer the ship, put the beam at the right height, hook the stranger |
+| Go and look | send the pilot behind him, and see his face on the camera |
+| Back to the ship | choose home, quiet the radar, read the numbers aloud |
+| Good night | radar first, coolant last |
+| Friend? | ask everybody who they are, and what silence means |
+| A place on an empty sea | type a point with ten keys and have the pilot fly there |
+| He turned and vanished | why speed radar loses somebody who flies across, and the way round it |
+| Somebody near the water | find a low aeroplane against the whole sea |
+| The radar has a fever / Lost | save it from the heat, get home without the gyros |
+
+You look, name and guide. Nothing is ever fired.
+
 ### The A-29 Super Tucano
 
 ![The A-29 on short final, the runway behind the glass](media/panel-a29.png)
@@ -258,7 +288,7 @@ horn for gear and configuration, a siren when the autopilot lets go. The E190
 mostly talks: HIGH SPEED, LANDING GEAR, AUTOPILOT, THROTTLE, NO TAKEOFF. It
 borrows the 737's bell for fire. On the F-14 an officer on the ship talks to you
 (CALL THE BALL, POWER, WAVE OFF), the pedals shake above 21 units, and a fire
-makes no sound at all. The A-29 has one engine in front and a voice that names
+makes no sound at all. In its back seat the pilot answers you. The A-29 has one engine in front and a voice that names
 the trouble: STALL, PULL UP, SPEED, LANDING GEAR, MINIMUM, JOKER, BINGO. The F-5 never speaks: a
 horn for forgotten wheels, a thump when the burners light, and the lamps. The Mirage
 does the same, with one engine.
@@ -287,7 +317,9 @@ Mach 1 and landed on the ship 27 times by its autopilot, in nine winds and from
 three positions; it also has to miss the wires and fly again,
 and to refuse to start without the ship's cable and hose. The A-29 is landed 27
 times, on the beam and then by hand, in different winds, and six times more with the engine
-stopped; then one single aeroplane goes through the eight chapters of the whole flight. The F-5 is
+stopped; then one single aeroplane goes through the eight chapters of the whole flight. The back seat
+of the F-14 is checked for who can be seen and who cannot, in each kind of radar mode; its pilot has to
+land on the ship from six places and to come up behind five different aeroplanes. The F-5 is
 landed by hand 27 times in different winds and three times on one engine; it has to reach its real
 top speed, leave the ground later with the short nose leg, and refuse to start without the hose. The Mirage
 is landed by hand 27 times and eight times more with the engine stopped; it has to pass Mach 1.95,
@@ -348,7 +380,7 @@ plain 2.8° path. The engine failure always takes engine 1.
 On the F-14: the ship stands still on a flat sea, and its landing deck is drawn
 straight ahead instead of angled. The ball is drawn much larger than life. There
 is one catapult and no wait after the salute. The aeroplane is empty: the weapon
-switches move and nothing can fire. No radar, no back seat, no engine stalls, no
+switches move and nothing can fire. No radar in the front seat, no engine stalls, no
 manoeuvre flaps, no rudder, and the aeroplane taxis in a straight line. The small
 Mach window and the grey HUD glass are helps of this simulator. Both throttles
 move together, except for OFF. The autopilot has no VEC/PCD.
@@ -359,6 +391,15 @@ hurry, except that the engine does not light. One click turns on the radios and
 TACAN, and one the three displays. The wings go straight to 75 degrees. Radar
 warning, the rest of the fuel panel, lights, beam receiver, INST and the other
 test positions, BOOST and HOLD of the canopy are only drawn.
+
+In the back seat: you talk to the pilot with keys on a panel called INTERCOM, which does
+not exist; the real one is a microphone. The pilot, the ship's messages and the
+other aircraft are simulated and simple. The radar follows the real logic (what each mode
+measures, what it cannot see), with approximate ranges, speeds and timings. The
+gyros align in about four minutes and the pilot taxis by himself in a straight line. Turning
+the coolant off and on always repairs it. The camera shows simple silhouettes. Weapons,
+jamming, the heat sensor, half of the lit buttons around the round tube, gains, filters other than MLC, and most
+messages on the drum are only drawn or only light up. Some panels were moved to fit in one view.
 
 On the A-29: this is the first version flown in Brazil, with two screens and a
 small third one. The field, the river and the route are invented, and the
@@ -440,6 +481,12 @@ The checklists are a teaching version, shorter than an airline's.
   throttle and the landing on the ship. It describes a simulator. The main source
   for the F-14; none of its pictures are included here.
 
+- For the back seat, the same [Heatblur F-14 manual](https://f14.manuals.heatblur.se/): radar
+  modes, symbols, keyboard, hand control, camera, alignment, warning lamps. Photographs used to place
+  things, public domain and not included here: [F-14 Radar TID](https://commons.wikimedia.org/wiki/File:F-14_Radar_TID.jpg) and
+  [AWG-9 rear cockpit TID](https://commons.wikimedia.org/wiki/File:F-14_AWG-9_Rear_Cockpit_Tactical_Information_Display-TID.jpg).
+  [AN/AWG-9](https://en.wikipedia.org/wiki/AN/AWG-9), Wikipedia: history and ranges.
+
 - For the A-29, two community projects that build it for a simulator:
   [a-29b-community](https://github.com/luizrenault/a-29b-community) and
   [a-29b-BR](https://github.com/peniku/a-29b-BR): where each control is, the
@@ -483,7 +530,8 @@ sit does not. On the F-14 it is true of the shutdown order (the manual has none)
 the times of the start, the thrust, drag and lift numbers, the
 weights, the formula from units to degrees, the start of the red marks, the words
 of the officer on the ship and when they come, and the limits for coupling to the
-ship. On the A-29 it is true of the drag, lift and thrust numbers, the glide
+ship. In the back seat it is true of the exact ranges, the times to warm up, align and overheat, how long a lost
+track lives, and how the pilot flies. On the A-29 it is true of the drag, lift and thrust numbers, the glide
 rules (550 ft a mile), the times of the start, the approach speed formula, the BINGO of 180 kg,
 and how each autopilot button behaves in detail. On the F-5 it is true of the drag,
 lift and thrust numbers, the fuel flow, the times of the start, how far each lamp
@@ -495,6 +543,6 @@ on them.
 
 ## Next
 
-The back seat of the F-14.
+Flying all of them by hand, and correcting what feels wrong.
 
 Pixel fonts: Precinct and Marquee, SIL Open Font License (`fonts/OFL.txt`).
