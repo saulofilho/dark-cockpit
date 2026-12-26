@@ -2,10 +2,10 @@
 import { W, H, px } from './gfx.js';
 import * as S from './sound.js';
 // one aircraft for each visit: the address says which, and the last one is remembered
-const ask0 = new URLSearchParams(location.search), PLANES = [['a320', 'A320'], ['b738', '737-800'], ['e190', 'E190'], ['f14', 'F-14A']], memo = (() => { try { return localStorage.getItem('darkcockpit.plane'); } catch { return null; } })();
-const PLANE = [ask0.get('plane'), memo].find(k => PLANES.some(p => p[0] === k)) || 'a320', kit = (await (PLANE === 'b738' ? import('./b738/kit.js') : PLANE === 'e190' ? import('./e190/kit.js') : PLANE === 'f14' ? import('./f14/kit.js') : import('./a320.js'))).default;
+const ask0 = new URLSearchParams(location.search), PLANES = [['a320', 'A320'], ['b738', '737-800'], ['e190', 'E190'], ['f14', 'F-14A'], ['a29', 'A-29']], memo = (() => { try { return localStorage.getItem('darkcockpit.plane'); } catch { return null; } })();
+const PLANE = [ask0.get('plane'), memo].find(k => PLANES.some(p => p[0] === k)) || 'a320', kit = (await (PLANE === 'b738' ? import('./b738/kit.js') : PLANE === 'e190' ? import('./e190/kit.js') : PLANE === 'f14' ? import('./f14/kit.js') : PLANE === 'a29' ? import('./a29/kit.js') : import('./a320.js'))).default;
 // the same instrument in the other aircraft: every one of them points at the A320's name for it
-const OTHERS = await Promise.all(PLANES.filter(([k]) => k !== PLANE && k !== 'a320').map(async ([k, n]) => [k, n, (await (k === 'b738' ? import('./b738/words.js') : k === 'f14' ? import('./f14/words.js') : import('./e190/words.js'))).WORDS]));
+const OTHERS = await Promise.all(PLANES.filter(([k]) => k !== PLANE && k !== 'a320').map(async ([k, n]) => [k, n, (await (k === 'b738' ? import('./b738/words.js') : k === 'f14' ? import('./f14/words.js') : k === 'a29' ? import('./a29/words.js') : import('./e190/words.js'))).WORDS]));
 const { P, N, RANGES, WORDS, GROUPS, UI, SCENE_NAMES, COLOURS, round, TASKS, KEYS, key } = kit, { CONTROLS, ONE, PICKS, MOVES, reach, forLesson } = kit.H, { CHAPTERS, assist, begin, spotsOf } = kit.G, { newRun, judge } = await import('./solo.js');
 S.use(kit.ears);
 const own = k => PLANE !== 'a320' && ['best', 'done', 'solo'].includes(k) ? PLANE + '.' + k : k;

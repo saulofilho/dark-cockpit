@@ -3,11 +3,11 @@
 ![The A320 panel in pixel art, on final approach](media/card.png)
 
 Working cockpits in pixel art, made for learning: the **Airbus A320**,
-the **Boeing 737-800**, the **Embraer E190** and, first of the military ones, the
-front seat of an **F-14A Tomcat**. A guide shows you one control at a time and waits
+the **Boeing 737-800**, the **Embraer E190**, and two military ones: the front seat of an
+**F-14A Tomcat** and the **A-29 Super Tucano**. A guide shows you one control at a time and waits
 while you use it. In the browser, in English and Portuguese.
 
-All four are complete: from a dark, parked aeroplane to a landing and back to dark.
+All five are complete: from a dark, parked aeroplane to a landing and back to dark.
 
 The name is an Airbus idea: when all is normal, the lights are out. If something
 is lit, it wants you to look. That is the first thing to learn here.
@@ -16,14 +16,14 @@ is lit, it wants you to look. That is the first thing to learn here.
 
 ## What you can do
 
-- **Guide**: twelve chapters on the A320 and the 737, thirteen on the E190, fourteen on the F-14. Each step marks a control in yellow, says what to
+- **Guide**: twelve chapters on the A320 and the 737, thirteen on the E190, fourteen on the F-14, thirteen on the A-29. Each step marks a control in yellow, says what to
   do and why, waits for you, and checks the aeroplane itself. "Do it for me"
   shows the move when you are stuck.
 - **Read**: click anything. You get what it is, how to read it, and a sentence
   about what it shows right now. Most entries also name the same thing in the
   other aeroplanes, with a button that takes you there.
 - **Fly**: twelve situations on the A320, thirteen on the 737 and on the E190,
-  sixteen on the F-14,
+  sixteen on the F-14 and on the A-29,
   with no teacher, from cold and dark to an engine fire. Click any control on the panel to use it.
 - **Test**: ten questions a round, on the front panel, the ceiling and the flight computer.
   Find the switch, read the page, spot the one light or knob that is out of place.
@@ -137,6 +137,32 @@ units, whatever the weight.
 
 Every lesson that has a cousin in an airliner points to it.
 
+### The A-29 Super Tucano
+
+![The A-29 on short final, the runway behind the glass](media/panel-a29.png)
+
+Modern screens, and one of everything else: one propeller, one lever, one pilot.
+You read power as torque, because the propeller always turns at the same speed.
+The autopilot holds the route and the glide path but never touches the lever, so
+the speed is always yours. It wakes up on its own battery, and when the only
+engine burns, it becomes a glider.
+
+| Chapter | You learn to |
+| --- | --- |
+| First look | read the glass, the two screens, torque instead of fan speed |
+| By hand | power is climb, trim is speed, and why the nose wants to turn |
+| Slow, and slower | hold the approach speed, hear STALL, recover, clean up |
+| Wake the aeroplane | battery, screens, lamp and fire tests, canopy, pump |
+| Start the engine | 13% for fuel, 55% for idle, and watch the heat |
+| Ready to go | avionics, alignment, air, pitot heat, auto rudder |
+| Take-off | pull at 90 kt, wheels, then flaps, then 160 kt |
+| Out over the forest | the autopilot one button at a time, and three kinds of speed |
+| The way home | choose the point, go down by hand, line up |
+| Landing | the autopilot holds the line, you hold the speed, then you land it |
+| Put it to sleep | screens, engine, battery, in that order |
+| Generator fault | read VOLT and AMP, reset once |
+| Fire, and no other engine | cut, shut off, glide, land without power |
+
 ### Hands
 
 Buttons and switches act on a click. Knobs and levers open a small menu: turn,
@@ -161,7 +187,8 @@ horn for gear and configuration, a siren when the autopilot lets go. The E190
 mostly talks: HIGH SPEED, LANDING GEAR, AUTOPILOT, THROTTLE, NO TAKEOFF. It
 borrows the 737's bell for fire. On the F-14 an officer on the ship talks to you
 (CALL THE BALL, POWER, WAVE OFF), the pedals shake above 21 units, and a fire
-makes no sound at all.
+makes no sound at all. The A-29 has one engine in front and a voice that names
+the trouble: STALL, PULL UP, SPEED, LANDING GEAR, MINIMUM, JOKER, BINGO.
 
 The sounds follow the logic of the real ones, but they are not recordings, and
 their pitch and rhythm were not checked against an aeroplane. On an A320,
@@ -185,14 +212,16 @@ hydraulics and flight computer, controls, words, questions, guide, jobs and soun
 So does the E190, with 24 landings of its own. The F-14 is launched, flown past
 Mach 1 and landed on the ship 27 times by its autopilot, in nine winds and from
 three positions; it also has to miss the wires and fly again,
-and to refuse to start without the ship's cable and hose.
+and to refuse to start without the ship's cable and hose. The A-29 is landed 27
+times, on the beam and then by hand, in different winds, and six times more with the engine
+stopped; then one single aeroplane goes through the eight chapters of the whole flight.
 
 `node tools/media.mjs` redraws the pictures above (needs ffmpeg).
 
 ## How true is it?
 
 **For study only. It is not flight training, and it is not made by or connected
-to Airbus, Boeing, Embraer, Grumman or the US Navy. No pilot has reviewed it.**
+to Airbus, Boeing, Embraer, Grumman, the US Navy or the Brazilian Air Force. No pilot has reviewed it.**
 
 Layout, colours and limits follow the sources below. The aeroplane is a
 simplified model of an A320 with CFM56 engines at about 64 tonnes: speeds, fuel
@@ -254,6 +283,17 @@ TACAN, and one the three displays. The wings go straight to 75 degrees. Radar
 warning, the rest of the fuel panel, lights, beam receiver, INST and the other
 test positions, BOOST and HOLD of the canopy are only drawn.
 
+On the A-29: this is the first version flown in Brazil, with two screens and a
+small third one. The field, the river and the route are invented, and the
+aeroplane starts and stops on the runway, so there is no taxi. It is empty: the weapon
+switches move and nothing can fire. The autopilot holds the altitude of the
+moment you press ALT. The alignment takes 20 seconds instead of minutes, and the
+computers wake up in 5. The radios, keypad, GPS, audio panel, oxygen, inside
+lights, temperature knobs, spare trim, circuit breakers, SALVO, GAIN, BRT and SYM are
+only drawn. Ice protection, inertial separator, under-wing tanks, PMU MAN,
+STHD, EXT PWR, BKP BAT, ACFT INTC and SMS move and change nothing, or only write their message. There is no
+rudder pedal, no spin and no ejection.
+
 The checklists are a teaching version, shorter than an airline's.
 
 ## Sources
@@ -298,6 +338,15 @@ The checklists are a teaching version, shorter than an airline's.
   throttle and the landing on the ship. It describes a simulator. The main source
   for the F-14; none of its pictures are included here.
 
+- For the A-29, two community projects that build it for a simulator:
+  [a-29b-community](https://github.com/luizrenault/a-29b-community) and
+  [a-29b-BR](https://github.com/peniku/a-29b-BR): where each control is, the
+  pages of the screens, the messages, the engine limits, the order of the start and
+  the shutdown. Only facts were used; none of their code, drawings or
+  pictures are included here.
+- [Embraer EMB 314 Super Tucano](https://en.wikipedia.org/wiki/Embraer_EMB_314_Super_Tucano),
+  Wikipedia: engine, weights, top speed, climb.
+
 On the A320, engine limits, the 1+F and 2 flap speeds, the size of the map sector in ARC and
 the speed formulas come from general knowledge of the type, not from the pages
 above. On the 737, the same is true of the flap speeds on the plate, the reference
@@ -312,12 +361,13 @@ sit does not. On the F-14 it is true of the shutdown order (the manual has none)
 the times of the start, the thrust, drag and lift numbers, the
 weights, the formula from units to degrees, the start of the red marks, the words
 of the officer on the ship and when they come, and the limits for coupling to the
-ship. Check them against a manual before relying
+ship. On the A-29 it is true of the drag, lift and thrust numbers, the glide
+rules (550 ft a mile), the times of the start, the approach speed formula, the BINGO of 180 kg,
+and how each autopilot button behaves in detail. Check them against a manual before relying
 on them.
 
 ## Next
 
-Other military aircraft: the A-29 Super Tucano,
-and the F-5 or the Mirage III.
+Another military aircraft, the F-5 or the Mirage III, and the back seat of the F-14.
 
 Pixel fonts: Precinct and Marquee, SIL Open Font License (`fonts/OFL.txt`).
