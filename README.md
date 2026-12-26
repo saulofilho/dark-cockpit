@@ -3,11 +3,11 @@
 ![LEARN TO FLY: a pixelated photo of a pilot with a moustache and a headset, winking in a red-lit cockpit](media/cover.png)
 
 Working cockpits in pixel art, made for learning: the **Airbus A320**,
-the **Boeing 737-800**, the **Embraer E190**, and three military ones: the front seat of an
-**F-14A Tomcat**, the **A-29 Super Tucano** and the **F-5E Tiger II**. A guide shows you one control at a time and waits
+the **Boeing 737-800**, the **Embraer E190**, and four military ones: the front seat of an
+**F-14A Tomcat**, the **A-29 Super Tucano**, the **F-5E Tiger II** and the **Mirage III**. A guide shows you one control at a time and waits
 while you use it. In the browser, in English and Portuguese.
 
-All six are complete: from a dark, parked aeroplane to a landing and back to dark.
+All seven are complete: from a dark, parked aeroplane to a landing and back to dark.
 
 The first thing to learn is an Airbus idea, the dark cockpit: when all is normal,
 the lights are out. If something is lit, it wants you to look.
@@ -19,9 +19,9 @@ the lights are out. If something is lit, it wants you to look.
 ![The aircraft door opens onto a warm vestibule, and a dark cockpit behind it](media/door.gif)
 
 The page opens on the door of an aeroplane. Click it: the lever lifts, the door
-slides away, and inside you find what this is and the six aeroplanes to choose
+slides away, and inside you find what this is and the seven aeroplanes to choose
 from. The name at the top of the simulator takes you back there. An address with
-`?plane=a320` (or `b738`, `e190`, `f14`, `a29`, `f5`) skips the door.
+`?plane=a320` (or `b738`, `e190`, `f14`, `a29`, `f5`, `m3`) skips the door.
 
 Choose an aeroplane there, and the captain says hello before you sit down. A click
 or any key skips him, and he stays away if your system asks for less motion.
@@ -31,14 +31,14 @@ or any key skips him, and he stays away if your system asks for less motion.
 ## What you can do
 
 - **Guide**: twelve chapters on the A320 and the 737, thirteen on the E190, fourteen on the F-14, thirteen on the A-29,
-  fifteen on the F-5. Each step marks a control in yellow, says what to
+  fifteen on the F-5, sixteen on the Mirage. Each step marks a control in yellow, says what to
   do and why, waits for you, and checks the aeroplane itself. "Do it for me"
   shows the move when you are stuck.
 - **Read**: click anything. You get what it is, how to read it, and a sentence
   about what it shows right now. Most entries also name the same thing in the
   other aeroplanes, with a button that takes you there.
 - **Fly**: twelve situations on the A320, thirteen on the 737 and on the E190,
-  sixteen on the F-14 and on the A-29, seventeen on the F-5,
+  sixteen on the F-14 and on the A-29, seventeen on the F-5 and on the Mirage,
   with no teacher, from cold and dark to an engine fire. Click any control on the panel to use it.
 - **Test**: ten questions a round, on the front panel, the ceiling and the flight computer.
   Find the switch, read the page, spot the one light or knob that is out of place.
@@ -205,6 +205,35 @@ take-off, and a parachute does most of the stopping.
 | An engine goes quiet | hold 240 to 250 kt and let the wind relight it |
 | Fire in the right engine | starve it, then land on the other |
 
+### The Mirage III
+
+![The Mirage III on short final, red earth around the runway](media/panel-m3.png)
+
+A triangle with one big engine. It has no tail, no flaps and, in this study, no
+autopilot. It turns hard and pays for it in speed, so the engine is never far
+from your mind. The throttle also twists, to light the afterburner. And the
+panel speaks French: the guide teaches the words as you meet them, and Read
+explains every label.
+
+| Chapter | You learn to |
+| --- | --- |
+| First look | read a grey ball, find the engine inside its yellow line, meet TRAIN, RENTRE and SORTI |
+| By hand | pull 4 G and watch the speed drain, buy it back, use the airbrakes |
+| Green and amber | land by the angle, and feel a delta sink without dropping |
+| Faster than sound | twist, wait for the green lamp, watch the intake cones, never let go of the power |
+| Wake the aeroplane | battery, lamp test, generator and alternator, pump, canopy |
+| Start the engine | arm, press, 1,000 turns, fuel: nobody needed outside |
+| Ready to go | open the wing tanks, dampers, trim, probe heat |
+| Take-off | nose to 10° at 120 kt, wait for 190, wheels up before 240 |
+| Level, and counting | level off by hand, turn litres into minutes |
+| The way home | one triangle for the field, one line for the runway |
+| Landing | green and amber at 180 kt, parachute every time |
+| Put it to sleep | let the parachute go, then switch off in order |
+| Full wings, thirsty engine | read two fuel needles, find the forgotten switch |
+| The ball dies | borrow from the converter, bring the alternator back |
+| The only engine goes quiet | follow the red card on the wall and relight |
+| Fire, and then a glider | stop the engine, shut off, glide, land without power |
+
 ### Hands
 
 Buttons and switches act on a click. Knobs and levers open a small menu: turn,
@@ -231,7 +260,8 @@ borrows the 737's bell for fire. On the F-14 an officer on the ship talks to you
 (CALL THE BALL, POWER, WAVE OFF), the pedals shake above 21 units, and a fire
 makes no sound at all. The A-29 has one engine in front and a voice that names
 the trouble: STALL, PULL UP, SPEED, LANDING GEAR, MINIMUM, JOKER, BINGO. The F-5 never speaks: a
-horn for forgotten wheels, a thump when the burners light, and the lamps.
+horn for forgotten wheels, a thump when the burners light, and the lamps. The Mirage
+does the same, with one engine.
 
 The sounds follow the logic of the real ones, but they are not recordings, and
 their pitch and rhythm were not checked against an aeroplane. On an A320,
@@ -259,14 +289,16 @@ and to refuse to start without the ship's cable and hose. The A-29 is landed 27
 times, on the beam and then by hand, in different winds, and six times more with the engine
 stopped; then one single aeroplane goes through the eight chapters of the whole flight. The F-5 is
 landed by hand 27 times in different winds and three times on one engine; it has to reach its real
-top speed, leave the ground later with the short nose leg, and refuse to start without the hose.
+top speed, leave the ground later with the short nose leg, and refuse to start without the hose. The Mirage
+is landed by hand 27 times and eight times more with the engine stopped; it has to pass Mach 1.95,
+lose its engine if you close the throttle up there, and starve with full wings if the transfer is off.
 
 `node tools/media.mjs` redraws the pictures above (needs ffmpeg).
 
 ## How true is it?
 
 **For study only. It is not flight training, and it is not made by or connected
-to Airbus, Boeing, Embraer, Northrop Grumman, the US Navy or the Brazilian Air Force. No pilot has reviewed it.**
+to Airbus, Boeing, Embraer, Northrop Grumman, Dassault, the US Navy or the Brazilian Air Force. No pilot has reviewed it.**
 
 Layout, colours and limits follow the sources below. The aeroplane is a
 simplified model of an A320 with CFM56 engines at about 64 tonnes: speeds, fuel
@@ -353,6 +385,17 @@ temperature knobs and external tanks are only drawn; crossfeed, anti-ice and
 cabin pressure do little more than move. There is no rudder pedal, no spin and
 no ejection.
 
+On the Mirage: it is a IIIE, simplified. The field, the red earth and the beacon
+are invented, the aeroplane starts and stops on the runway, and the wind is steady.
+It is empty: the weapon switches are only drawn, and the sight and the radar find nothing.
+The main clocks are drawn in their places from a photograph of one aeroplane; the switches of the two
+side walls and the pedestal were rearranged to fit in one view, and some French labels
+are mine. The real one had some automatic help for the height; here there is none. The yellow
+marks on the cone clock are a help of this simulator. The compressor only stalls when you close
+the throttle above Mach 1.4 or pull too hard above 25,000 ft. Lamps, brake
+pressure, oxygen, IFF, air conditioning, seat and the knobs of the scope are only
+drawn. No drop tanks, no rocket, no rudder pedal, no spin and no ejection.
+
 The checklists are a teaching version, shorter than an airline's.
 
 ## Sources
@@ -415,6 +458,17 @@ The checklists are a teaching version, shorter than an airline's.
   included here: [F-5E cockpit lamp check](https://commons.wikimedia.org/wiki/File:F-5E_Cockpit_Lampcheck.jpg)
   and others of the same type.
 
+- For the Mirage III, people who flew it. Pierre Grange,
+  [Mirage III vs Concorde](https://www.concordereference.fr/wp-content/uploads/2021/02/Mirage-III-vs-Concorde-par-Pierre-Grange-Revue-Mach-2.02-N%C2%B053.pdf)
+  (in French): the start, take-off and landing speeds, the incidence lamps, the cones,
+  the overspeed at Mach 1.4, the practice approach without power. Also
+  [The RAAF Mirage Story](https://www.fsb.raafansw.org.au/docPDF/the_raaf_mirage_story_opt_1.pdf),
+  [Hush-Kit](https://hushkit.substack.com/p/everything-you-need-to-know-about), and
+  [Mirage III in SAAF Service](https://www.saairforce.co.za/pdf/Mirage%20III%20in%20SAAF%20Service%20-%20Part%206.pdf).
+- [Dassault Mirage III](https://en.wikipedia.org/wiki/Dassault_Mirage_III), Wikipedia: weights, wing, engine, top speed.
+- [Cockpit Mirage IIIE (MAA)](https://commons.wikimedia.org/wiki/File:Cockpit_Mirage_IIIE_(MAA).JPG),
+  Wikimedia Commons (CC BY-SA 3.0): the place of the clocks and the words on the red relight card. Not included here.
+
 On the A320, engine limits, the 1+F and 2 flap speeds, the size of the map sector in ARC and
 the speed formulas come from general knowledge of the type, not from the pages
 above. On the 737, the same is true of the flap speeds on the plate, the reference
@@ -433,11 +487,14 @@ ship. On the A-29 it is true of the drag, lift and thrust numbers, the glide
 rules (550 ft a mile), the times of the start, the approach speed formula, the BINGO of 180 kg,
 and how each autopilot button behaves in detail. On the F-5 it is true of the drag,
 lift and thrust numbers, the fuel flow, the times of the start, how far each lamp
-lags behind the engine, and how strongly the parachute pulls. Check them against a manual before relying
+lags behind the engine, and how strongly the parachute pulls. No flight
+manual of the Mirage was found free to read, so more of it rests on general knowledge: the drag, lift and
+thrust numbers, how the generator, alternator and converter share the work, the names and logic of the twelve lamps,
+the transfer from the wings, the order of the switches, and how the engine behaves at each step. Check them against a manual before relying
 on them.
 
 ## Next
 
-Another military aircraft, the Mirage III, and the back seat of the F-14.
+The back seat of the F-14.
 
 Pixel fonts: Precinct and Marquee, SIL Open Font License (`fonts/OFL.txt`).

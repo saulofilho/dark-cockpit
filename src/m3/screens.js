@@ -1,0 +1,62 @@
+// The Mirage's instruments: black French clocks, a grey ball, one green scope and three lamps beside the glass.
+import { C, rgb, clip, box, rim, line, thick, arc, at, disc, poly, text, tiny, dot } from '../gfx.js';
+import * as P from './plane.js';
+import { INK, FACE, DIM, ORG, GR, GD, PIP, YEL, HUB, lerp, hand } from '../f5/screens.js';
+export { INK, FACE, DIM, ORG, GR, GD, YEL };
+const { clamp, wrap, hdg360, RAD } = P;
+export const GLASS = [606, 78, 148, 170], EYE = [680, 98], DEG = 10, RANGES = [10, 20, 40, 60], SCOPE = [680, 504, 76];
+export const DIALS = { clock: [336, 410, 24], cabalt: [333, 488, 23], radalt: [331, 566, 25], gmeter: [406, 370, 29], altimeter: [406, 460, 44], vvi: [402, 556, 38], adi: [512, 390, 52], airspeed: [512, 498, 46], stby: [506, 594, 34], hsi: [860, 384, 52], cone: [954, 354, 27], rpm: [848, 496, 42], egt: [944, 440, 33], fuel: [946, 518, 36], hyd: [1030, 440, 30], oil: [1030, 512, 27], trimind: [507, 950, 18] };
+const KTS = [[0, 0], [100, 24], [150, 62], [200, 102], [250, 138], [300, 170], [400, 216], [500, 252], [600, 284], [700, 312], [800, 338]], VVS = [[0, 0], [1000, 40], [2000, 72], [5000, 116], [10000, 146], [20000, 168]], RAS = [[0, 0], [100, 50], [500, 130], [1000, 190], [2000, 250], [5000, 310]];
+export const AN = { rpm: v => 200 + v * .0285, egt: v => 205 + v * .3, fuel: v => 200 + v * .1, hyd: v => 215 + v * .85, oil: v => 210 + v * 3.6, g: v => 270 + v * 20, cone: v => 220 + v * 280, cab: v => 200 + v * 6 };
+const tick = (x, y, r0, r1, t, c = INK) => { const p = at(x, y, r0, t), q = at(x, y, r1, t); line(p[0], p[1], q[0], q[1], c); }, num = (s, x, y, r, t, c = INK) => { const p = at(x, y, r, t); tiny(s, p[0] + .5, p[1] - 2, c, 1); }, L = (s, x, y, c = DIM) => tiny(s, x + .5, y, c, 1);
+export function faces() {
+  for (const [x, y, r] of Object.values(DIALS)) { disc(x, y, r + 3, rgb(4, 5, 6)); arc(x, y, r + 3, 200, 340, rgb(84, 88, 90)); disc(x, y, r, FACE); } const D = DIALS; let [x, y, r] = D.airspeed;
+  for (let v = 100; v <= 800; v += v < 300 ? 10 : 50) tick(x, y, r - 1, r - (v % 100 ? 4 : 7), lerp(KTS, v)); for (let v = 1; v <= 8; v++) num(v, x, y, r - 13, lerp(KTS, v * 100)); L('KT X100', x, y + 14); for (const [v, c] of [[240, YEL], [750, C.red]]) { const t = lerp(KTS, v); thick(...at(x, y, r - 1, t), ...at(x, y, r - 8, t), c); }
+  [x, y, r] = D.altimeter; for (let i = 0; i < 50; i++) tick(x, y, r - 1, i % 5 ? r - 4 : r - 7, i * 7.2); for (let i = 0; i < 10; i++) { const p = at(x, y, r - 12, i * 36); text(i, p[0] + 1, p[1] - 3, INK, 1); } L('ALT', x + 14, y - 16);
+  [x, y, r] = D.vvi; for (const s of [-1, 1]) for (const [v] of VVS.slice(1)) { const t = 270 + s * lerp(VVS, v); tick(x, y, r - 1, r - 6, t); num(v / 1000, x, y, r - 11, t); } tick(x, y, r - 1, r - 7, 270); num('0', x, y, r - 12, 270); L('VARIO', x + 5, y - 12); L('1000 FT', x + 5, y + 9);
+  [x, y, r] = D.gmeter; for (let v = -4; v <= 9; v++) { tick(x, y, r - 1, r - (v % 5 ? 4 : 7), AN.g(v)); if (v % 2 === 0) num(Math.abs(v), x, y, r - 11, AN.g(v)); } L('G', x, y + 9); for (const v of [6.7, -3.5]) tick(x, y, r - 1, r - 7, AN.g(v), C.red);
+  [x, y, r] = D.clock; for (let i = 0; i < 12; i++) tick(x, y, r - 1, r - 4, i * 30); for (const i of [3, 6, 9, 12]) num(i, x, y, r - 9, i * 30);
+  [x, y, r] = D.cabalt; for (let v = 0; v <= 45; v += 5) tick(x, y, r - 1, r - (v % 10 ? 3 : 5), AN.cab(v)); for (const v of [0, 10, 20, 30, 40]) num(v, x, y, r - 9, AN.cab(v)); L('CAB', x, y + 6);
+  [x, y, r] = D.radalt; for (const [v] of RAS) { const t = lerp(RAS, v); tick(x, y, r - 1, r - 5, t); num(v / 100, x, y, r - 10, t); } L('SOL', x, y + 5); 
+  [x, y, r] = D.rpm; for (let v = 0; v <= 10000; v += 500) tick(x, y, r - 1, r - (v % 1000 ? 4 : 7), AN.rpm(v)); for (let v = 0; v <= 10; v++) num(v, x, y, r - 13, AN.rpm(v * 1000)); arc(x, y, r, AN.rpm(2800), AN.rpm(8400), GR); tick(x, y, r, r - 8, AN.rpm(8750), C.red); L('T/MN', x, y + 11); L('X1000', x, y + 19);
+  [x, y, r] = D.egt; for (let v = 0; v <= 1000; v += 50) tick(x, y, r - 1, r - (v % 200 ? 4 : 6), AN.egt(v)); for (const v of [0, 2, 4, 6, 8, 10]) num(v, x, y, r - 11, AN.egt(v * 100)); arc(x, y, r, AN.egt(350), AN.egt(730), GR); arc(x, y, r, AN.egt(800), AN.egt(1000), C.red); L('EXH', x, y - 13); L('X100', x, y + 7);
+  [x, y, r] = D.fuel; for (let v = 0; v <= 3000; v += 100) tick(x, y, r - 1, r - (v % 500 ? 3 : 6), AN.fuel(v)); for (const v of [0, 5, 10, 15, 20, 25, 30]) num(v, x, y, r - 12, AN.fuel(v * 100)); arc(x, y, r, AN.fuel(0), AN.fuel(400), C.red); L('LITRES', x, y - 14); L('X100', x, y + 9);
+  [x, y, r] = D.hyd; for (let v = 0; v <= 300; v += 50) tick(x, y, r - 1, r - (v % 100 ? 4 : 6), AN.hyd(v)); for (const v of [0, 1, 2, 3]) num(v, x, y, r - 10, AN.hyd(v * 100)); arc(x, y, r, AN.hyd(195), AN.hyd(225), GR); L('HYDR', x, y + 13);
+  [x, y, r] = D.oil; for (let v = 0; v <= 80; v += 10) tick(x, y, r - 1, r - (v % 20 ? 4 : 6), AN.oil(v)); for (const v of [0, 20, 40, 60, 80]) num(v, x, y, r - 10, AN.oil(v)); arc(x, y, r, AN.oil(18), AN.oil(55), GR); L('HUILE', x, y - 9);
+  [x, y, r] = D.cone; for (let v = 0; v <= 10; v++) tick(x, y, r - 1, r - (v % 5 ? 3 : 6), AN.cone(v / 10)); num('AR', x, y, r - 10, 224); num('AV', x, y, r - 10, 496); L('SOURIS', x, y - 12);
+  [x, y, r] = D.trimind; for (let v = 0; v <= 14; v += 2) tick(x, y, r - 1, r - 4, 200 + v * 22); L('TRIM', x, y + 9);
+}
+// the French ball: grey sky, black ground, and the pointer of the bank angle hangs at the BOTTOM
+export function ball(a, k, sky, gnd, on) {
+  const [x, y, r] = DIALS[k], R = r - 4, b = on ? a.bank : 24, p = on ? clamp(a.pitch, -80, 80) : -16, cs = Math.cos(b * RAD), sn = Math.sin(b * RAD), z = R / 38; disc(x, y, r, FACE);
+  for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) if (i * i + j * j <= R * R) { const e = j * cs + i * sn - p * z; dot(x + i, y + j, Math.abs(e) < .7 ? INK : e < 0 ? sky : gnd); }
+  for (let q = -80; q <= 80; q += 10) { if (!q) continue; const v = (p - q) * z; if (Math.abs(v) > R - 10) continue; const n = q % 30 ? 7 : 13, f = u => [x + u * cs + v * sn, y - u * sn + v * cs]; line(...f(-n), ...f(n), q > 0 ? FACE : INK); }
+  for (const q of [-60, -45, -30, -15, 0, 15, 30, 45, 60]) tick(x, y, r - 1, r - (q % 30 ? 3 : 6), 180 + q); { const t = 180 - clamp(b, -70, 70), c = at(x, y, R - 1, t), l = at(x, y, R - 7, t - 6), m = at(x, y, R - 7, t + 6); poly([c, l, m], ORG); }
+  for (const s of [-1, 1]) { box(s > 0 ? x + R * .3 : x - R * .74, y - 1, R * .44, 2, ORG); box(x + s * R * .3 - (s < 0 ? 1 : 0), y, 2, 4, ORG); } box(x - 1, y - 1, 3, 3, ORG); if (!on) { box(x - 10, y + 5, 21, 9, C.red); L('OFF', x, y + 7, C.white); }
+}
+export function needles(a) {
+  const D = DIALS, V = P.cas(a), on = P.ac(a), dc = P.bus(a), e = a.eng[0]; let [x, y, r] = D.airspeed;
+  { const p = at(x, y, r + 1, lerp(KTS, a.bug)); disc(p[0], p[1], 2, ORG); } box(x - 11, y - 16, 23, 9, C.black); tiny('M', x - 9, y - 14, DIM); tiny(P.mach(a).toFixed(2), x + 11, y - 14, INK, 2); hand(x, y, r - 5, lerp(KTS, V)); disc(x, y, 3, HUB);
+  [x, y, r] = D.altimeter; const h = Math.max(0, P.altFt(a) + (a.qnh - 1013) * 27), s3 = String(Math.floor(h / 100) * 100).padStart(5, '0'); box(x - 17, y + 8, 33, 11, C.black); rim(x - 17, y + 8, 33, 11, DIM); text(s3, x, y + 10, INK, 1); hand(x, y, r - 7, h % 1000 * .36); disc(x, y, 3, HUB); L(a.qnh, x - 14, y - 16);
+  ball(a, 'adi', rgb(170, 178, 178), rgb(24, 26, 28), on); ball(a, 'stby', rgb(110, 134, 152), rgb(66, 48, 38), !a.sys.caged);
+  [x, y, r] = D.hsi; const T = P.tacan(a), nav = P.nav(a), q0 = on ? a.hdg : 40; for (let q = 0; q < 360; q += 10) { tick(x, y, r - 1, r - (q % 30 ? 4 : 6), q - q0, YEL); if (q % 30 === 0) { const p = at(x, y, r - 12, q - q0); L({ 0: 'N', 90: 'E', 180: 'S', 270: 'W' }[q] || q / 10, p[0], p[1] - 2, INK); } } poly([[x - 4, y - r - 2], [x + 4, y - r - 2], [x, y - r + 4]], ORG); { const p = at(x, y, r - 2, a.hdgBug - q0); rim(p[0] - 3, p[1] - 2, 7, 5, ORG); }
+  if (nav) { const t = T.brg - q0, to = Math.abs(wrap(T.brg - a.crs)) < 90, dv = clamp(wrap(to ? T.brg - a.crs : T.brg + 180 - a.crs) * (to ? 1 : -1), -10, 10) * 1.6, c = a.crs - q0, f = (u, v) => { const m = c * RAD; return [x + u * Math.cos(m) + v * Math.sin(m), y + u * Math.sin(m) - v * Math.cos(m)]; }; for (const u of [-16, -8, 8, 16]) disc(...f(u, 0), 1, DIM); thick(...f(0, 17), ...f(0, 28), INK); poly([f(0, 34), f(-4, 26), f(4, 26)], INK); thick(...f(0, -28), ...f(0, -17), INK); thick(...f(dv, -14), ...f(dv, 14), INK); poly([at(x, y, r - 1, t), at(x, y, r - 10, t - 6), at(x, y, r - 10, t + 6)], YEL); } else { box(x - 11, y - 5, 23, 9, C.red); L('OFF', x, y - 3, C.white); }
+  { const d = nav ? String(Math.min(999, Math.round(T.nm))).padStart(3, '0') : '---'; box(x - r - 2, y - r - 2, 21, 9, C.black); text(d, x - r - 1, y - r - 1, INK); box(x + r - 18, y - r - 2, 21, 9, C.black); text(String(Math.round(hdg360(a.crs)) % 360).padStart(3, '0'), x + r - 17, y - r - 1, INK); } disc(x, y, 2, ORG);
+  [x, y, r] = D.vvi; const vs = P.vsFpm(a); hand(x, y, r - 5, 270 + Math.sign(vs) * lerp(VVS, Math.abs(vs))); disc(x, y, 3, HUB);
+  [x, y, r] = D.gmeter; for (const v of [a.gMin, a.gMax]) line(x, y, ...at(x, y, r - 8, AN.g(clamp(v, -4, 9))), DIM); hand(x, y, r - 5, AN.g(clamp(a.nz, -4, 9))); disc(x, y, 3, HUB);
+  [x, y, r] = D.clock; const s = 9 * 3600 + 1320 + a.t; hand(x, y, 11, s / 120); hand(x, y, r - 5, s / 10); line(x, y, ...at(x, y, r - 4, s % 60 * 6), ORG);
+  [x, y, r] = D.cabalt; const ft = P.altFt(a) / 1000, ca = !a.sys.cabin || !e.run ? ft : ft < 6 ? ft : 6 + (ft - 6) * .45; hand(x, y, r - 4, AN.cab(Math.min(45, ca))); disc(x, y, 2, HUB);
+  [x, y, r] = D.radalt; if (on && P.ra(a) < 5000 && Math.abs(a.bank) < 50) hand(x, y, r - 4, lerp(RAS, P.ra(a))); else { box(x - 9, y - 4, 19, 9, C.red); L('OFF', x, y - 2, C.white); } disc(x, y, 2, HUB);
+  for (const [k, v] of [['rpm', e.n * P.RPM], ['egt', e.egt], ['oil', e.oil]]) { [x, y, r] = D[k]; hand(x, y, r - 7, AN[k](dc ? v : 0)); disc(x, y, 3, HUB); }
+  [x, y, r] = D.fuel; hand(x, y, r - 5, AN.fuel(dc ? a.fuel[0] : 0), rgb(255, 160, 60)); hand(x, y, r - 9, AN.fuel(dc ? P.total(a) : 0)); disc(x, y, 3, HUB);
+  [x, y, r] = D.hyd; for (const i of [1, 0]) { const t = AN.hyd(dc ? a.sys.hyd[i] * 70 : 0), p = at(x, y, r * .42, t); hand(x, y, r - 5 - i * 5, t, i ? rgb(190, 198, 190) : INK); box(p[0] - 2, p[1] - 3, 5, 7, FACE); L(i + 1, p[0], p[1] - 2, INK); } disc(x, y, 2, HUB);
+  [x, y, r] = D.cone; { const g = P.coneFor(P.mach(a)); if (dc) for (const o of [-.12, .12]) tick(x, y, r + 1, r - 5, AN.cone(clamp(g + o, 0, 1)), YEL); hand(x, y, r - 5, AN.cone(a.sys.cone)); disc(x, y, 2, HUB); } [x, y, r] = D.trimind; hand(x, y, r - 3, 200 + clamp(a.trim, -1, 15) * 22);
+}
+// ---- the radar scope: height is distance, sideways is angle
+export function scope(a) {
+  const [x, y, r] = SCOPE, m = a.sys.radar, on = P.radarOn(a), grid = on ? GD : rgb(26, 46, 40); disc(x, y, r + 6, rgb(6, 7, 8)); disc(x, y, r, on ? rgb(8, 28, 18) : rgb(16, 30, 28)); arc(x, y, r - 6, 280, 330, on ? GD : rgb(52, 78, 74)); const half = v => Math.sqrt(Math.max(0, r * r - v * v)) - 2; for (const v of [-38, 0, 38]) line(x - half(v), y + v, x + half(v), y + v, grid, 2, 3); line(x, y - r + 3, x, y + r - 3, grid, 2, 3); if (!on) return; if (m === 'VEILLE') { L('VEILLE', x, y - 3, GR); return; }
+  const u = Math.sin(a.t * 2) * 60, h = half(u); line(x + u, y - h, x + u, y + h, GR); for (let k = 1; k < 6; k++) { const o = u - Math.cos(a.t * 2) * k * 2, z = half(o); line(x + o, y - z, x + o, y + z, GD, 2, 2); } tiny(a.sys.rng, x + 40, y - 60, GR, 1); const cs = Math.cos(a.bank * RAD), sn = Math.sin(a.bank * RAD), v = clamp(a.pitch, -30, 30); line(x - 36 * cs, y + v + 36 * sn, x - 10 * cs, y + v + 10 * sn, GR); line(x + 10 * cs, y + v - 10 * sn, x + 36 * cs, y + v - 36 * sn, GR);
+  if (a.pitch < 3 && P.altFt(a) < 14000 && !a.ground) for (let i = 0; i < 50; i++) { const X = i * 37 % 116 - 58, w = 32 + i * 53 % 34; if (Math.abs(X) < half(w)) box(x + X, y + w, 2, 1, i % 3 ? GD : GR); }
+}
+// ---- the glass: a pale cross and a ring. Useful for shooting, silent about everything else
+export function sight(a) { if (!P.ac(a) || a.sys.sight === 'OFF') return; const [x, y] = EYE, d = a.sys.sight === 'CANON' ? 8 : 24, c = rgb(255, 190, 90), X = x - clamp(a.turn, -8, 8) * 1.4; clip(...GLASS); for (let i = 0; i < 8; i++) { const p = at(X, y + d, 26, i * 45); box(p[0] - 1, p[1] - 1, 3, 3, c); } line(X - 6, y + d, X + 6, y + d, c); line(X, y + d - 6, X, y + d + 6, c); clip(); }

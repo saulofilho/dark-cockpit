@@ -5,7 +5,7 @@
 html, body { height: 100%; }
 body { display: flex; flex-direction: column; background: var(--m0); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
 header { display: flex; align-items: center; gap: 16px; padding: 8px 16px; background: var(--m2); border-bottom: 2px solid #000; box-shadow: inset 0 1px var(--m4); }
-h1 { font: 400 30px/1 Marquee, monospace; letter-spacing: 1px; color: var(--ink); }
+h1 { font: 400 30px/1 Marquee, monospace; letter-spacing: 1px; color: var(--ink); white-space: nowrap; }
 .type { font: 16px/1 Precinct, monospace; color: var(--lit); margin-right: auto; }
 .planes { margin-right: auto; } .planes button { white-space: nowrap; padding: 9px 8px; }
 nav, .lang, .planes { display: flex; gap: 6px; }
@@ -35,6 +35,7 @@ aside p { max-width: 62ch; } ul.how { padding: 0; list-style: none; } ul.how li 
 .dots { display: flex; gap: 4px; } .dots i { flex: 1; height: 8px; background: var(--m2); } .dots i.good { background: var(--green); } .dots i.bad { background: var(--red); } .dots i.cur { background: var(--yel); }
 .verdict { margin: 12px 0; } .verdict b { font: 400 18px Precinct, monospace; } .verdict.good b { color: var(--green); } .verdict.bad b { color: var(--red); } .big { font: 400 56px/1 Marquee, monospace; color: var(--lit); margin: 10px 0; }
 .cols { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; align-items: center; font-size: 15px; } .cols i { width: 22px; height: 12px; } .legal { margin-top: 26px; }
+@media (max-width: 1420px) { #top { flex-wrap: wrap; gap: 8px 16px; } #top .planes { order: 1; flex: 1 0 100%; flex-wrap: wrap; } #top nav { margin-left: auto; } }
 @media (max-width: 860px) { .planes { flex-wrap: wrap; } body { height: auto; min-height: 100%; } header { flex-wrap: wrap; gap: 8px 12px; padding: 8px 12px; } h1 { font-size: 26px; } main { display: block; } #stage { height: 52vh; position: sticky; top: 0; z-index: 2; } aside { border: 0; overflow: visible; min-height: 60vh; } #areas { right: 0; flex-wrap: nowrap; overflow-x: auto; padding: 2px; } #areas button { padding: 6px 8px; font-size: 15px; flex: none; } nav { order: 3; width: 100%; } nav button { flex: 1; } }
 
 .checks { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 6px; } .checks li { color: var(--soft); padding-left: 28px; position: relative; line-height: 1.4; } .checks li::before { content: ''; position: absolute; left: 2px; top: 4px; width: 12px; height: 12px; border: 2px solid var(--m3); } .checks li.on { color: var(--ink); } .checks li.on::before { background: var(--green); border-color: var(--green); }
