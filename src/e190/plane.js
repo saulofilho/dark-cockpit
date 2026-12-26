@@ -1,5 +1,7 @@
 // An Embraer 190 with CF34-10E engines, simplified. The air, the runway and the route are shared with the A320; the aeroplane is not.
 import { CIRCUIT, KT, FT, NM, RAD, G, clamp, wrap, hdg360, isa, casOf, tasOf, FIELD, ROUTE, CRZ, groundVel, cas, mach, altFt, ra, vsFpm, ils } from '../plane.js';
+import { normal, coldDark, systems, starter, running, notes, PRESS, SET, power } from './systems.js';
+import { newFms, emptyFms } from './fms.js';
 export * from '../plane.js';
 
 // ---- wing: stall speed at 43 tonnes (1 g, knots), angle of attack at the stall, drag, placard speed, and the speed the computer asks for
@@ -16,10 +18,10 @@ export const confOf = a => CONF[a.conf];
 export function make() {
   return {
     t: 0, x: 0, y: 0, alt: 3000 * FT, tas: 130, gamma: 0, bank: 0, hdg: 90, pitch: 3, alpha: 3, nz: 1, acc: 0, slip: 0, m: W0, ground: false, wind: { dir: 270, kt: 10 }, wp: 6, route: ROUTE, crz: CRZ, fuel: 5200, phase: 'CRUISE',
-    eng: [0, 1].map(() => ({ n1: 40, n2: 75, egt: 520, ff: 600, oil: 50, on: true, run: true, fail: false, wob: 0 })), lever: 28, conf: 0, flapLever: 0, flap: 0, slat: 0, gear: 0, gearLever: 0, spd: 0, spdLever: 0, gspl: 0, abrk: 'OFF', park: false, brake: 0, decel: 0, trimV: 250,
+    eng: [0, 1].map(() => ({ n1: 40, n2: 75, egt: 520, ff: 600, oil: 50, on: true, run: true, start: false, fail: false, wob: 0 })), lever: 28, conf: 0, flapLever: 0, flap: 0, slat: 0, gear: 0, gearLever: 0, spd: 0, spdLever: 0, gspl: 0, abrk: 'OFF', park: false, brake: 0, decel: 0, trimV: 250,
     stick: { x: 0, y: 0 }, ap: [false], fd: true, yd: true, atArm: false, at: '', lat: '', vert: '', armLat: '', armVert: [], vnav: false, vnavArm: false, lowBank: false, land: '', boxed: {}, gp: { spd: 250, mach: false, fms: true, hdg: 90, alt: 5000, vs: 0, fpa: 0 },
     std: false, qnh: 1013, mins: 200, perf: { v1: 130, vr: 132, v2: 138, flaps: 2 }, apWarn: false, atWarn: false, shaker: false, limited: false, warn: [], cas: [], ack: {}, call: '', callT: -99, said: {}, cfg: '', gammaRate: 0,
-    sys: { belts: 1, apu: { n: 0 }, packOn: [true, true], pw: { ac: [true, true], dc: true, ess: true } },
+    fire: [false, false], pulled: [false, false, false], shot: 0, sys: normal(), fms: newFms(),
   };
 }
 
@@ -54,6 +56,7 @@ const offApproach = a => { a.armVert = []; a.armLat = ''; a.land = ''; }, setV =
 function change(a, fms) { const up = a.gp.alt * FT > a.alt; setV(a, 'FLCH'); a.vnav = !!fms; a.goUp = up; if (fms && !up) a.vert = 'PTH'; if (a.atArm) a.at = a.vert === 'PTH' ? 'SPDT' : 'SPDE'; if (up && a.phase === 'TAKEOFF' && ra(a) > 400) a.phase = 'CLIMB'; }
 export function configFault(a) { return a.flapLever < 1 || a.flapLever > 4 ? 'FLAPS' : a.spdLever > .05 ? 'SPOILER' : a.park ? 'BRAKES' : trimUnits(a) < 1 || trimUnits(a) > 6 ? 'TRIM' : ''; }
 export function act(a, what, how) {
+  if (PRESS[what]) return PRESS[what](a.sys, a); if (SET[what]) return SET[what](a.sys, how, a);
   const f = a.gp, locked = a.vert === 'FLARE' || a.vert === 'GS' && !!a.land && a.land !== 'APPR 1', air = !a.ground;
   if (what === 'spd') { if (!f.fms) f.spd = f.mach ? clamp(f.spd + Math.sign(how), 60, 82) : clamp(f.spd + how, 100, 320); }
   else if (what === 'src') { if (f.fms) levelV(a); else f.fms = true; }
@@ -78,18 +81,19 @@ export function act(a, what, how) {
   else if (what === 'yd') { if (!apOn(a)) a.yd = !a.yd; }
   else if (what === 'atb') { if (a.atArm) { a.atArm = false; a.at = ''; a.atWarn = true; } else { a.atArm = true; a.atWarn = false; if (air) a.at = a.vert === 'FLCH' ? 'SPDE' : 'SPDT'; } }
   else if (what === 'atoff') { if (a.atArm) { a.atArm = false; a.at = ''; a.atWarn = true; } else a.atWarn = false; }
-  else if (what === 'toga') { if (a.ground) { if (['TAKEOFF', 'PREFLIGHT'].includes(a.phase)) { a.fd = true; a.vert = 'TO'; a.lat = 'ROLL'; a.armLat = 'LNAV'; a.vnavArm = true; a.phase = 'TAKEOFF'; } } else if (ra(a) < 2500) { a.fd = true; setV(a, 'GA'); a.lat = 'TRACK'; a.trackTo = groundVel(a).trk; offApproach(a); a.phase = 'CLIMB'; f.fms = true; if (a.atArm) a.at = 'GA'; a.said = {}; } }
+  else if (what === 'toga') { if (a.ground) { if (['TAKEOFF', 'PREFLIGHT'].includes(a.phase)) { a.fd = true; a.vert = 'TO'; a.lat = 'ROLL'; a.armLat = a.route.length ? 'LNAV' : ''; a.vnavArm = a.route.length > 0; a.phase = 'TAKEOFF'; } } else if (ra(a) < 2500) { a.fd = true; setV(a, 'GA'); a.lat = 'TRACK'; a.trackTo = groundVel(a).trk; offApproach(a); a.phase = 'CLIMB'; f.fms = true; if (a.atArm) a.at = 'GA'; a.said = {}; } }
   else if (what === 'fd') { if (!apOn(a)) { a.fd = !a.fd; if (!a.fd) { a.vert = a.lat = ''; a.vnav = a.vnavArm = false; offApproach(a); if (a.atArm && air) a.at = 'SPDT'; } } }
   else if (what === 'baro') { if (how === 'std') a.std = !a.std; else if (!a.std) a.qnh = clamp(a.qnh + how, 745, 1100); }
   else if (what === 'mins') a.mins = clamp(a.mins + how, 0, 1000);
-  else if (what === 'lever') a.lever = clamp(how, a.ground ? LEVER.REV : 0, LEVER.MAX);
+  else if (what === 'lever') { a.lever = clamp(how, a.ground ? LEVER.REV : 0, LEVER.MAX); if (a.ground && a.lever > 25 && a.phase === 'PREFLIGHT' && a.eng.every(running)) a.phase = 'TAKEOFF'; }
   else if (what === 'flaps') a.flapLever = clamp(how, 0, 6);
   else if (what === 'gear') { if (how === 1 || !a.ground) a.gearLever = how; }
   else if (what === 'spdbrk') a.spdLever = clamp(how, 0, 1);
   else if (what === 'abrk') { if (how !== 'RTO' || a.ground) a.abrk = how; }
-  else if (what === 'trim') { if (!apOn(a) && !a.shaker) a.trimV = clamp(a.trimV - how * 4, 105, 330); }
+  else if (what === 'trim') { if (!apOn(a) && !a.shaker && a.sys.pw.dc) a.trimV = clamp(a.trimV - how * 4, 105, 330); }
   else if (what === 'park') a.park = !a.park && a.ground;
-  else if (what === 'start') { const e = a.eng[how]; e.on = !e.on; if (e.on && !e.fail && air) e.run = true; }
+  else if (what === 'handle') { a.pulled[how] = !a.pulled[how]; if (a.pulled[how]) a.shot = 0; }
+  else if (what === 'bottle') { if (a.pulled.some(Boolean) && !a.shot) a.shot = a.t || .01; }
   else if (what === 'master') for (const m of a.cas) a.ack[m.s] = true;
   else if (what === 'fail') a.eng[how].fail = true;
 }
@@ -105,12 +109,13 @@ export function drag(a, q, M, n) { const c = confOf(a), cl = a.ground ? .3 : n *
 // ---- one step
 export function step(a, dt) {
   a.t += dt; const M = mach(a), q = .5 * isa(a.alt).rho * a.tas * a.tas, v = speeds(a), V = cas(a), W = a.m * G, mv = (x, t, r) => x < t ? Math.min(t, x + r * dt) : Math.max(t, x - r * dt), C = CONF[a.flapLever];
-  // slats go out first and come in last
-  if (C.slat < a.slat && a.flap > C.deg + .1 || C.deg > a.flap && a.slat < C.slat - .1) { if (C.deg > a.flap) a.slat = mv(a.slat, C.slat, 3); else a.flap = mv(a.flap, C.deg, 1.8); } else { a.slat = mv(a.slat, C.slat, 3); a.flap = mv(a.flap, C.deg, 1.8); }
-  a.conf = CONF.reduce((b, k, i) => a.flap >= k.deg - .1 && a.slat >= k.slat - .1 && i <= Math.max(a.flapLever, b) ? i : b, 0); a.gear = mv(a.gear, a.gearLever, 1 / 9);
+  systems(a, dt); const act2 = a.sys.pw.ac[0] || a.sys.pw.ac[1];
+  // slats go out first and come in last; electric motors move them
+  if (!act2) { /* no generator, no flaps */ } else if (C.slat < a.slat && a.flap > C.deg + .1 || C.deg > a.flap && a.slat < C.slat - .1) { if (C.deg > a.flap) a.slat = mv(a.slat, C.slat, 3); else a.flap = mv(a.flap, C.deg, 1.8); } else { a.slat = mv(a.slat, C.slat, 3); a.flap = mv(a.flap, C.deg, 1.8); }
+  a.conf = CONF.reduce((b, k, i) => a.flap >= k.deg - .1 && a.slat >= k.slat - .1 && i <= Math.max(a.flapLever, b) ? i : b, 0); if (a.sys.hyd[1] > 1000) a.gear = mv(a.gear, a.gearLever, 1 / 9);
   // the spoilers refuse the lever when slow or with flaps out
   const refuse = !a.ground && (a.flapLever >= 2 || V < 180 || a.lever > 40); a.disag = a.spdLever > .05 && refuse; a.spd = mv(a.spd, a.disag || a.ground ? 0 : a.spdLever * .6, .5);
-  for (const e of a.eng) if (!e.on || e.fail) e.run = false;
+  a.eng.forEach((e, i) => { if (!e.on || e.fail || a.pulled[i]) e.run = false; if (a.fire[i] && a.pulled[i] && a.shot && a.t - a.shot > 6) a.fire[i] = false; });
   const failed = a.eng.some(e => !e.run), live = a.eng.filter(e => e.run).length, D0 = drag(a, q, M, 1), tgt = targetSpeed(a), tgtTas = tasOf(tgt.kt * KT, a.alt), top = rating(a)[1];
   if (a.atArm && !a.at && a.ground && a.phase === 'TAKEOFF' && a.lever > 24 && V < 60) a.at = 'TO';
   if (atHolds(a)) {
@@ -119,8 +124,8 @@ export function step(a, dt) {
     a.lever = mv(a.lever, leverFor(n), 9);
   }
   let T = 0; a.eng.forEach((e, i) => {
-    const to = !e.run ? (a.ground ? 0 : 11 * clamp(V / 150, 0, 1)) : leverN1(a.lever); e.n1 = mv(e.n1, to, to > e.n1 ? (e.n1 < 40 ? 6 : 14) : 12); const n = e.n1 / 100, F = e.run ? thrustOf(e.n1, a.alt, M) : 0; e.wob = Math.sin(a.t * 1.3 + i * 2) * .08; e.cmd = to;
-    e.n2 = mv(e.n2, e.run ? 52 + 45 * n ** .8 : a.ground ? 0 : 15 * clamp(V / 150, 0, 1), 8); e.egt = mv(e.egt, e.run ? 440 + 420 * n ** 3 + 25 * clamp(a.alt / 11000, 0, 1) + i * 7 : a.ground ? 25 : 90, e.run ? 40 : 14); e.oil = mv(e.oil, e.run ? 32 + 32 * n : a.ground ? 0 : 4, 8); e.ff = e.run ? 120 + F / G * (.34 + .33 * M) : 0; a.fuel -= e.ff * dt / 3600; a.m -= e.ff * dt / 3600; T += a.lever < 0 && a.ground ? -F * .5 : F;
+    const crank = starter(a, e, i), young = e.run && a.ground && (crank || e.n2 < 60), to = young || crank ? (e.run && e.n2 > 34 ? 26 : 3) : !e.run ? (a.ground ? 0 : 11 * clamp(V / 150, 0, 1)) : leverN1(a.lever); e.n1 = mv(e.n1, to, young || crank ? 2.2 : to > e.n1 ? (e.n1 < 40 ? 6 : 14) : 12); const n = e.n1 / 100, F = e.run ? thrustOf(e.n1, a.alt, M) : 0; e.wob = Math.sin(a.t * 1.3 + i * 2) * .08; e.cmd = to;
+    e.n2 = mv(e.n2, young ? 62 : crank ? 28 : e.run ? 52 + 45 * n ** .8 : a.ground ? 0 : 15 * clamp(V / 150, 0, 1), young || crank ? 2.6 : 8); e.egt = mv(e.egt, (young && e.n2 < 50 ? 640 : e.run ? 440 + 420 * n ** 3 + 25 * clamp(a.alt / 11000, 0, 1) + i * 7 : a.ground ? 25 : 90) + (a.fire[i] ? 120 : 0), e.run ? 40 : 14); e.oil = mv(e.oil, e.run ? 32 + 32 * n : a.ground ? 0 : 4, 8); e.ff = e.run ? 120 + F / G * (.34 + .33 * M) : 0; a.fuel -= e.ff * dt / 3600; a.m -= e.ff * dt / 3600; T += a.lever < 0 && a.ground ? -F * .5 : F;
   });
   a.slip += ((failed && live ? (a.eng[0].run ? -1 : 1) * .25 * clamp(T / 42000, 0, 1) : 0) - a.slip) * dt * .6;
   guide(a, dt, { T, tgtTas });
@@ -149,11 +154,12 @@ function rollOut(a, dt, { T, q, M, sl, a0, V, v, W }) {
   else if (a.stick.y > .2 && V > v.vr - 25) a.pitch = Math.min(10, a.pitch + 3 * a.stick.y * dt); else a.pitch = Math.max(0, a.pitch - 2 * dt);
   if (a.at === 'TO' && V > 60) a.at = 'HOLD'; if (!landed && a.abrk === 'RTO' && V > 60) a.rto = true; const abort = !landed && a.rto && idle;
   a.gspl += clamp(((landed || abort) && idle && V > 45 ? 1 : a.lever > 20 || V < 40 ? 0 : a.gspl) - a.gspl, -dt * .8, dt * 1.5);
-  a.alpha = a.pitch; a.nz = 1; const lift = landed ? 0 : sl * (a.alpha - a0) * q * S / W, rate = { LO: 1.4, MED: 2.3, HI: 3.6, RTO: 5.5 }[a.abrk] || 0, on = landed ? rate && a.abrk !== 'RTO' && a.t > a.touchT + 1.5 && a.lever <= 0 : abort;
+  a.alpha = a.pitch; a.nz = 1; const lift = landed ? 0 : sl * (a.alpha - a0) * q * S / W, rate = { LO: 1.4, MED: 2.3, HI: 3.6, RTO: 5.5 }[a.abrk] || 0, on = a.sys.hyd[0] < 1000 && a.sys.hyd[1] < 1000 ? 0 : landed ? rate && a.abrk !== 'RTO' && a.t > a.touchT + 1.5 && a.lever <= 0 : abort;
   let need = on ? rate : 0; if (a.brakePedal) { need = Math.max(need, 3.5); if (on && landed) a.abrk = 'OFF'; } if (a.park) need = 6;
   const free = (T - drag(a, q, M, .2) - a.gspl * q * S * .06) / a.m - .015 * G, acc = need ? Math.min(free, -need) : free; a.brake = clamp((free - acc) / 4, 0, 1); a.acc = acc; a.tas = Math.max(0, a.tas + acc * dt); if (a.tas <= .01) a.acc = 0; a.decel = -a.acc; a.abrkOn = !!on && a.tas > 3;
   a.hdg = 90; if (a.tas > .1) a.y += (0 - a.y) * Math.min(1, dt * .25); a.x += a.tas * dt;
   if (lift > 1 && !landed) { a.ground = false; a.gamma = .3; a.nz = 1.02; a.gammaRate = 0; a.trimV = V + 12; if (a.fd && a.vert === 'TO') a.lat = 'TRACK', a.trackTo = 90; a.wp = Math.max(1, a.route.findIndex(r => r.id === 'PITCH')); }
+  if (a.phase === 'PREFLIGHT' && a.x > 0 && a.eng.every(running)) a.phase = 'TAKEOFF';
   alerts(a, V, v);
 }
 
@@ -180,11 +186,12 @@ function guide(a, dt, { T, tgtTas }) {
 
 // ---- the message list: 3 red, 2 amber, 1 cyan, 0 white. The newest goes on top of its colour
 export function messages(a) {
-  const m = [], M = (lvl, s) => m.push({ lvl, s });
-  if (a.cfg) M(3, 'NO TAKEOFF CONFIG'); a.eng.forEach((e, i) => { const n = i + 1; if (!e.run && !a.ground) { if (e.on) M(2, `ENG ${n} FAIL`); M(2, `GEN ${n} OFF BUS`); M(1, `ENG ${n} ${e.on ? 'OIL LO PRESS' : 'SHUTDOWN'}`); M(1, `BLEED ${n} OFF`); } });
+  if (!a.sys.pw.dc) return []; const m = [], M = (lvl, s) => { if (!m.some(q => q.s === s)) m.push({ lvl, s }); };
+  if (a.cfg) M(3, 'NO TAKEOFF CONFIG'); a.eng.forEach((e, i) => { const n = i + 1; if (!e.run && !a.ground) { if (e.on) M(2, `ENG ${n} FAIL`); M(2, `GEN ${n} OFF BUS`); M(1, `ENG ${n} ${e.on ? 'OIL LO PRESS' : 'SHUTDOWN'}`); M(1, `BLEED ${n} OFF`); } }); for (const [l, s] of notes(a)) M(l, s);
   if (a.disag) M(2, 'SPDBRK LEV DISAG'); if (a.park && a.phase !== 'TAKEOFF') M(0, 'PRKG BRAKE ON'); if (!a.yd && !a.ground) M(1, 'YD OFF'); if (a.vert === 'GS' && a.land === 'APPR 1' && apOn(a)) M(1, 'AUTOLAND 1 NOT AVAIL'); return m.sort((p, q) => q.lvl - p.lvl);
 }
 function alerts(a, V, v) {
+  if (!a.sys.pw.dc) { a.warn = []; a.cas = []; a.ack = {}; a.cfg = ''; return; }
   const w = []; a.cfg = a.ground && a.phase === 'TAKEOFF' && a.lever > 25 && V < 80 ? configFault(a) : ''; if (a.cfg) w.push('config'); a.cas = messages(a); for (const k in a.ack) if (!a.cas.some(m => m.s === k)) delete a.ack[k];
   if (V > v.vmax + 4) w.push('fast'); if (a.shaker) w.push('shaker');
   const h = ra(a); if (!a.ground && a.gear < 1 && !a.gearLever && (a.flapLever >= 5 || h < 700 && a.lever < 18 && a.gamma < 0)) w.push('gear');
@@ -204,14 +211,18 @@ export const SCENES = {
   fast: { alt: 24000, kt: 328, x: -120, y: 40, hdg: 90, wp: 2, phase: 'DESCENT', manual: true, lever: 26, gamma: -5, alt0: 10000, std: true },
   hand: { alt: 6000, kt: 210, x: -50, y: 26, hdg: 90, wp: 3, phase: 'CLIMB', manual: true, lever: 22, flap: 1, alt0: 6000 },
   oneEngine: { alt: 9000, kt: 220, x: 45, y: 16, hdg: 78, wp: 9, phase: 'CLIMB', vert: 'VS', vs: 500, lat: 'HDG', at: 'SPDT', hdgSel: 78, alt0: 12000, spd: 220, fail: 0 },
+  cold: { ground: true, cold: true, x: -.09, y: 0, wp: 0, phase: 'PREFLIGHT', alt0: 5000 },
+  genFault: { alt: 35000, mach: .78, x: -190, y: 51.4, hdg: 106, wp: 1, phase: 'CRUISE', vert: 'ALT', vnav: true, lat: 'LNAV', at: 'SPDT', alt0: 35000, std: true, fms: true, trip: 0 },
+  fire: { alt: 7000, kt: 230, x: 30, y: 12, hdg: 78, wp: 9, phase: 'CLIMB', vert: 'ALT', lat: 'HDG', at: 'SPDT', hdgSel: 78, alt0: 7000, spd: 230, fire: 0 },
 };
 export function scene(id, over = {}) {
   const s = { ...SCENES[id], ...over }, a = make(); a.id = id; Object.assign(a, { x: s.x * NM, y: s.y * NM, hdg: s.hdg ?? 90, wp: s.wp, phase: s.phase, std: !!s.std, abrk: s.abrk || 'OFF', wind: { dir: 285, kt: s.ground ? 6 : 48 } });
   if (s.fuel) { a.fuel = s.fuel; a.m = W0 + 1200; } a.flapLever = a.conf = s.flap || 0; a.flap = CONF[a.conf].deg; a.slat = CONF[a.conf].slat; a.gearLever = a.gear = s.gear ? 1 : 0; a.lever = s.lever ?? 25; Object.assign(a.gp, { alt: s.alt0, hdg: Math.round(s.hdgSel ?? a.hdg), spd: s.spd || 250, fms: !!s.fms || !!s.ground });
-  if (s.ground) { a.alt = FIELD.elev * FT; a.tas = 0; a.ground = true; a.pitch = a.alpha = 0; a.trimV = 145; a.eng.forEach(e => { e.n1 = 26; e.n2 = 67; e.egt = 460; }); for (let k = 0; k < 60; k++) step(a, .05); a.t = 0; return a; }
+  if (s.cold) { Object.assign(a, { alt: FIELD.elev * FT, tas: 0, ground: true, pitch: 0, alpha: 0, trimV: 200, fuel: 6400, m: W0 + 1200, sys: coldDark(), fms: emptyFms(), route: [], crz: 0, perf: { v1: 0, vr: 0, v2: 0, flaps: 0 }, park: true, abrk: 'OFF', gear: 1, gearLever: 1, lever: 0 }); a.eng.forEach(e => Object.assign(e, { on: false, run: false, n1: 0, n2: 0, egt: 25, ff: 0, oil: 0, wob: 0 })); step(a, .05); a.t = 0; return a; }
+  if (s.ground) { Object.assign(a.sys.light, { ldg1: true, ldgN: true, ldg2: true, taxiS: true }); a.alt = FIELD.elev * FT; a.tas = 0; a.ground = true; a.pitch = a.alpha = 0; a.trimV = 145; a.eng.forEach(e => { e.n1 = 26; e.n2 = 67; e.egt = 460; }); for (let k = 0; k < 60; k++) step(a, .05); a.t = 0; return a; }
   a.alt = s.alt * FT; a.tas = s.mach ? s.mach * isa(a.alt).a : tasOf(s.kt * KT, a.alt); a.gamma = s.gamma || 0; a.trimV = cas(a); a.goUp = s.up;
   if (s.manual) { a.fd = false; } else { a.ap[0] = true; a.atArm = true; a.at = s.at; a.vert = s.vert; a.lat = s.lat; a.vnav = !!s.vnav; a.holdAlt = a.alt; if (s.vs) a.gp.vs = s.vs; a.armLat = s.armLat || ''; a.armVert = [...s.armVert || []]; }
-  if (s.fail !== undefined) a.eng[s.fail].fail = true;
+  if (s.phase === 'APPROACH') Object.assign(a.sys.light, { ldg1: true, ldgN: true, ldg2: true }); if (s.trip !== undefined) a.sys.trip[s.trip] = true; if (s.fire !== undefined) a.fire[s.fire] = true; if (s.fail !== undefined) a.eng[s.fail].fail = true;
   const k0 = ['x', 'y', 'alt', 'hdg', 'tas', 'wp', 'vert', 'lat', 'armLat', 'phase', 'fuel', 'm', 'at', 'land', 'vnav'], keep = Object.fromEntries(k0.map(k => [k, a[k]])), av = a.armVert.slice(), g = a.gamma;
   for (let k = 0; k < 500; k++) { step(a, .05); Object.assign(a, keep, { armVert: av.slice() }); if (s.manual) { a.gamma = g; a.bank = 0; a.lever = s.lever; } } a.t = 0; a.said = {}; a.call = ''; if (s.demo) a.demo = s.demo; return a;
 }

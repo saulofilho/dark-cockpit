@@ -15,4 +15,4 @@ a = P.run(P.scene('final'), 8); N.draw(a, { ...ui, over: true }); ff(Buffer.from
 // the 737, on final
 { const Q = await import('../src/b738/plane.js'), M = await import('../src/b738/panel.js'); M.paint(); M.draw(Q.run(Q.scene('final'), 8), { mode: 'MAP', range: 20, page: null, now: 0 }); ff(crop(0, 0, W, 985), `${W}x985`, ['-frames:v', '1'], 'panel-737.png'); ff(Buffer.from(M.top.buffer), `${W}x${M.OH}`, ['-frames:v', '1', '-vf', 'crop=904:650:228:0'], 'overhead-737.png'); }
 // the E190, on final
-{ const Q = await import('../src/e190/plane.js'), M = await import('../src/e190/panel.js'); M.paint(); M.draw(Q.run(Q.scene('final'), 8), { mode: 'MAP', range: 20, page: null, now: 0 }); ff(crop(0, 0, W, 985), `${W}x985`, ['-frames:v', '1'], 'panel-190.png'); }
+{ const Q = await import('../src/e190/plane.js'), M = await import('../src/e190/panel.js'); M.paint(); M.draw(Q.run(Q.scene('final'), 8), { mode: 'MAP', range: 20, page: null, now: 0 }); ff(crop(0, 0, W, 985), `${W}x985`, ['-frames:v', '1'], 'panel-190.png'); ff(Buffer.from(M.top.buffer), `${W}x${M.OH}`, ['-frames:v', '1', '-vf', 'crop=904:650:228:0'], 'overhead-190.png'); }
