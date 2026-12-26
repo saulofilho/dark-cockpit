@@ -338,6 +338,9 @@ marked control and the words are in view and that a finger fits on the control. 
 moves close to the control; what stays small gets a full-size button under the words, and the flight
 computers take the phone's own keyboard.
 
+`tools/touch.js` does the same for Fly and Test: it touches every control from the whole panel and opens
+120 questions. On a touch screen the first tap on something small comes closer and the second one uses it.
+
 `node tools/media.mjs` redraws the pictures above (needs ffmpeg).
 
 ## How true is it?
