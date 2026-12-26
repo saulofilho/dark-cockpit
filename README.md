@@ -7,8 +7,7 @@ the **Boeing 737-800**, the **Embraer E190** and, first of the military ones, th
 front seat of an **F-14A Tomcat**. A guide shows you one control at a time and waits
 while you use it. In the browser, in English and Portuguese.
 
-The three airliners are complete: from a dark, parked aeroplane to a landing and back to dark. The Tomcat starts on the catapult and
-ends on the ship.
+All four are complete: from a dark, parked aeroplane to a landing and back to dark.
 
 The name is an Airbus idea: when all is normal, the lights are out. If something
 is lit, it wants you to look. That is the first thing to learn here.
@@ -17,18 +16,18 @@ is lit, it wants you to look. That is the first thing to learn here.
 
 ## What you can do
 
-- **Guide**: twelve chapters on the A320 and the 737, thirteen on the E190, seven on the F-14. Each step marks a control in yellow, says what to
+- **Guide**: twelve chapters on the A320 and the 737, thirteen on the E190, fourteen on the F-14. Each step marks a control in yellow, says what to
   do and why, waits for you, and checks the aeroplane itself. "Do it for me"
   shows the move when you are stuck.
 - **Read**: click anything. You get what it is, how to read it, and a sentence
   about what it shows right now. Most entries also name the same thing in the
   other aeroplanes, with a button that takes you there.
 - **Fly**: twelve situations on the A320, thirteen on the 737 and on the E190,
-  ten on the F-14,
+  sixteen on the F-14,
   with no teacher, from cold and dark to an engine fire. Click any control on the panel to use it.
 - **Test**: ten questions a round, on the front panel, the ceiling and the flight computer.
   Find the switch, read the page, spot the one light or knob that is out of place.
-- **Without help** (in Test): eight real jobs on each airliner, from waking the aeroplane to an
+- **Without help** (in Test): eight real jobs on each aeroplane, from waking the aeroplane to an
   engine fire. You get a list of what must be true, in any order that works, and
   nothing is marked. Finish with no hints to earn the tick.
 
@@ -124,9 +123,16 @@ units, whatever the weight.
 | First look | read drums and needles, tell the screens where to lead you, find the ship |
 | Wings that move | light the afterburner, pass Mach 1, watch the wings fold and come back |
 | On speed, by hand | trim for 15 units, use power for height, automatic throttle, direct lift |
+| Wake the aeroplane | borrow electricity and air from the ship, test every lamp, close the canopy |
+| Start the engines | turn with air, add fuel at 20%, watch the heat, right then left |
+| Taxi to the catapult | dampers, displays, follow the yellow shirt, unfold the wings |
 | The catapult | flaps, kneel, brake off, MIL, salute |
+| Climb, level, turn home | an autopilot that only knows "stay like this", and a needle that knows the way |
+| Getting ready to land | hook, gear, flaps, automatic throttle, in order |
 | A landing on the ship, by hand | keep the ball in the middle to the deck, then MIL at once |
 | The ship lands you | let the computer on the ship fly the approach |
+| Park and shut down | fold the wings, roll to the bow, give the silence back |
+| A generator drops out | read one word, see that nothing else changed, reset it |
 | Engine fire | throttle, handle, button, on the side of the light |
 
 Every lesson that has a cousin in an airliner points to it.
@@ -178,7 +184,8 @@ The 737 gets the same treatment: 24 automatic landings, its electricity, air,
 hydraulics and flight computer, controls, words, questions, guide, jobs and sounds.
 So does the E190, with 24 landings of its own. The F-14 is launched, flown past
 Mach 1 and landed on the ship 27 times by its autopilot, in nine winds and from
-three positions; it also has to miss the wires and fly again.
+three positions; it also has to miss the wires and fly again,
+and to refuse to start without the ship's cable and hose.
 
 `node tools/media.mjs` redraws the pictures above (needs ffmpeg).
 
@@ -235,12 +242,17 @@ plain 2.8° path. The engine failure always takes engine 1.
 On the F-14: the ship stands still on a flat sea, and its landing deck is drawn
 straight ahead instead of angled. The ball is drawn much larger than life. There
 is one catapult and no wait after the salute. The aeroplane is empty: the weapon
-switches move and nothing can fire. No radar, no back seat, no start or shutdown,
-no engine stalls, no manoeuvre flaps, no rudder. The small Mach window and the
-grey HUD glass are helps of this simulator. Both throttles move together, except
-for OFF. The autopilot has no VEC/PCD. Radios, radar warning, fuel panel (except
-QTY SEL), generators, air source, hydraulic pump, lights, tests and the canopy are
-only drawn.
+switches move and nothing can fire. No radar, no back seat, no engine stalls, no
+manoeuvre flaps, no rudder, and the aeroplane taxis in a straight line. The small
+Mach window and the grey HUD glass are helps of this simulator. Both throttles
+move together, except for OFF. The autopilot has no VEC/PCD.
+
+The start is shorter than the real one: no circuit breakers, oxygen, seat pins,
+emergency hydraulic check or flight control check, and nothing goes wrong if you
+hurry, except that the engine does not light. One click turns on the radios and
+TACAN, and one the three displays. The wings go straight to 75 degrees. Radar
+warning, the rest of the fuel panel, lights, beam receiver, INST and the other
+test positions, BOOST and HOLD of the canopy are only drawn.
 
 The checklists are a teaching version, shorter than an airline's.
 
@@ -296,7 +308,8 @@ stall, reference and takeoff speeds, the thrust limits below 100% N1, the autobr
 settings, the spoken warnings, most message texts, the fire bell, the pages of the
 MCDU, the layout of the STATUS, FLT CTL, ELEC and HYD pages, and **the place of
 each panel and control on the ceiling**: what they do has a source, where they
-sit does not. On the F-14 it is true of the thrust, drag and lift numbers, the
+sit does not. On the F-14 it is true of the shutdown order (the manual has none),
+the times of the start, the thrust, drag and lift numbers, the
 weights, the formula from units to degrees, the start of the red marks, the words
 of the officer on the ship and when they come, and the limits for coupling to the
 ship. Check them against a manual before relying
@@ -304,7 +317,7 @@ on them.
 
 ## Next
 
-The Tomcat from cold to dark, and other military aircraft: the A-29 Super Tucano,
+Other military aircraft: the A-29 Super Tucano,
 and the F-5 or the Mirage III.
 
 Pixel fonts: Precinct and Marquee, SIL Open Font License (`fonts/OFL.txt`).
