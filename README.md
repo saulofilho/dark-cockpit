@@ -14,6 +14,15 @@ is lit, it wants you to look. That is the first thing to learn here.
 
 ![From interception to touchdown on the two main screens, sped up](media/approach.gif)
 
+## The way in
+
+![The aircraft door opens onto a warm vestibule, and a dark cockpit behind it](media/door.gif)
+
+The page opens on the door of an aeroplane. Click it: the lever lifts, the door
+slides away, and inside you find what this is and the five aeroplanes to choose
+from. The name at the top of the simulator takes you back there. An address with
+`?plane=a320` (or `b738`, `e190`, `f14`, `a29`) skips the door.
+
 ## What you can do
 
 - **Guide**: twelve chapters on the A320 and the 737, thirteen on the E190, fourteen on the F-14, thirteen on the A-29. Each step marks a control in yellow, says what to

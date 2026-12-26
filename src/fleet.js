@@ -1,0 +1,17 @@
+// What is written behind the door, in both languages: [English, Portuguese]. The last number is how many chapters the guide has.
+export const FLEET = [
+  { title: ['Airliners', 'Aviões de linha'], list: [
+    ['a320', 'Airbus A320', ['Start here if it is your first cockpit. The computers hold your hand, and dark means well.', 'Comece por aqui se é a sua primeira cabine. Os computadores ajudam, e apagado quer dizer que está bem.'], 12],
+    ['b738', 'Boeing 737-800', ['You connect everything yourself, and the levers move on their own.', 'Você liga tudo à mão, e as manetes andam sozinhas.'], 12],
+    ['e190', 'Embraer E190', ['Almost everything is automatic, and the colour tells you who is in command.', 'Quase tudo é automático, e a cor diz quem está no comando.'], 13]] },
+  { title: ['Military', 'Militares'], list: [
+    ['f14', 'F-14A Tomcat', ['Needles instead of colour screens, wings that move, and a ship to land on.', 'Ponteiros no lugar de telas coloridas, asas que se mexem e um navio para pousar.'], 14],
+    ['a29', 'A-29 Super Tucano', ['One propeller, one engine, one pilot. The speed is always yours.', 'Uma hélice, um motor, um piloto. A velocidade é sempre com você.'], 13]] },
+];
+export const TEXT = {
+  enter: ['Open the door', 'Abrir a porta'], hello: ['Welcome aboard', 'Boas-vindas a bordo'],
+  what: ['This is a place to learn how to read a cockpit and how to use it. The panels are drawn in pixel art, and they work: switches switch, needles move, engines start.', 'Aqui você aprende a ler uma cabine de avião e a mexer nela. Os painéis são em pixel art e funcionam: as chaves ligam, os ponteiros andam, os motores dão partida.'],
+  name: ['The name is an Airbus idea: when all is well, the lights are out. If something is lit, it wants you to look.', 'O nome é uma ideia da Airbus: se está tudo bem, as luzes ficam apagadas. Se algo acende, é para você olhar.'],
+  ways: [[['Guide', 'Guia'], ['One control at a time. It waits while you use it.', 'Um comando por vez. Ele espera você mexer.']], [['Read', 'Ler'], ['Click anything to learn what it is.', 'Clique em qualquer coisa para saber o que é.']], [['Fly', 'Voar'], ['Choose a situation and take the controls.', 'Escolha uma situação e assuma os comandos.']], [['Test', 'Testar'], ['Ten questions, or a real job without help.', 'Dez perguntas, ou uma tarefa de verdade sem ajuda.']]],
+  of: ['chapters done', 'capítulos feitos'], legal: ['For study only, not for flight training. Not made by or connected to any manufacturer, airline or air force.', 'Só para estudo, não para treinamento de voo. Sem ligação com fabricantes, companhias aéreas ou forças aéreas.'],
+};

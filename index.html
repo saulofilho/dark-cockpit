@@ -10,14 +10,16 @@
 <meta property="og:image" content="https://saulofilho.github.io/dark-cockpit/media/card.png">
 <link rel="icon" href="favicon.svg">
 <link rel="stylesheet" href="src/style.css">
+<script>document.documentElement.className = new URLSearchParams(location.search).has('plane') ? 'sim' : 'home';</script>
 </head>
 <body>
-<header>
-  <h1>DARK COCKPIT</h1><div class="planes" id="planes" role="group" aria-label="Aircraft"></div>
+<div id="home"></div>
+<header id="top">
+  <h1><a href="./#inside" id="back">DARK COCKPIT</a></h1><div class="planes" id="planes" role="group" aria-label="Aircraft"></div>
   <nav id="tabs" role="tablist"></nav>
   <div class="lang" id="lang"></div>
 </header>
-<main>
+<main id="sim">
   <section id="stage" aria-label="Cockpit panel">
     <canvas id="c" width="1360" height="1635" tabindex="0" aria-label="Cockpit panel"></canvas>
     <div id="areas"></div>
@@ -27,6 +29,6 @@
   </section>
   <aside id="side" aria-live="off"></aside>
 </main>
-<script type="module" src="src/main.js"></script>
+<script type="module">import(document.documentElement.className === 'sim' ? './src/main.js' : './src/entrance.js');</script>
 </body>
 </html>

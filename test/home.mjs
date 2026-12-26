@@ -1,0 +1,12 @@
+// The entrance: every aeroplane is there, the counts are right, both languages, no holes in the pictures.
+import { readFileSync } from 'fs';
+import { px, W } from '../src/gfx.js';
+import { FLEET, TEXT } from '../src/fleet.js';
+import * as H from '../src/home.js';
+let bad = 0, n = 0; const ok = (c, s) => { n++; if (!c) { bad++; console.log('FAIL home', s); } }, two = (v, s) => ok(v.length === 2 && v.every(q => q && q.length), s);
+const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8'), known = [...main.match(/PLANES = (\[\[.*?\]\])/)[1].matchAll(/\['(\w+)',/g)].map(m => m[1]), list = FLEET.flatMap(f => f.list);
+ok(known.join() === list.map(f => f[0]).join(), 'the same aeroplanes as the simulator: ' + known); FLEET.forEach(f => two(f.title, 'title'));
+for (const [id, name, line, all] of list) { two(line, id); ok(name, id + ' name'); const G = await import(id === 'a320' ? '../src/guide.js' : `../src/${id}/guide.js`); ok(G.CHAPTERS.length === all, `${id} has ${G.CHAPTERS.length} chapters, not ${all}`); const o = H.side(id); ok(o.length === 30000 && o.every(Boolean), id + ' picture'); }
+for (const k in TEXT) if (k === 'ways') TEXT.ways.forEach(w => w.forEach(v => two(v, 'ways'))); else two(TEXT[k], k);
+H.paint(); for (const L of [0, 1]) for (let p = 0; p <= 3; p += .25) { H.doorway(p, p, L); let holes = 0; for (let y = 0; y < H.VH; y++) for (let x = 0; x < H.VW; x++) if (!px[y * W + x]) holes++; ok(!holes, `door ${p}: ${holes} holes`); }
+console.log(bad ? `home: ${bad} of ${n} failed` : `home all good: ${n} checks`); process.exit(bad ? 1 : 0);
