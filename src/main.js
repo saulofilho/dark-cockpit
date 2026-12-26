@@ -1,6 +1,7 @@
 // The page around the panel: looking, reading, flying, testing.
 import { W, H, px } from './gfx.js';
 import * as S from './sound.js';
+import { ease, fine } from './touch.js';
 // one aircraft for each visit: the address says which, and the last one is remembered
 const ask0 = new URLSearchParams(location.search), PLANES = [['a320', 'A320'], ['b738', '737-800'], ['e190', 'E190'], ['f14', 'F-14A'], ['rio', 'F-14A RIO'], ['a29', 'A-29'], ['f5', 'F-5E'], ['m3', 'Mirage III']], memo = (() => { try { return localStorage.getItem('darkcockpit.plane'); } catch { return null; } })();
 const PLANE = [ask0.get('plane'), memo].find(k => PLANES.some(p => p[0] === k)) || 'a320', kit = (await (PLANE === 'b738' ? import('./b738/kit.js') : PLANE === 'e190' ? import('./e190/kit.js') : PLANE === 'f14' ? import('./f14/kit.js') : PLANE === 'a29' ? import('./a29/kit.js') : PLANE === 'f5' ? import('./f5/kit.js') : PLANE === 'm3' ? import('./m3/kit.js') : PLANE === 'rio' ? import('./rio/kit.js') : import('./a320.js'))).default;
@@ -86,7 +87,7 @@ function readView() {
 let pad = null;
 function stick(x, y) { a.stick.x = x; a.stick.y = y; if (pad) { pad.style.left = 50 + x * 40 + '%'; pad.style.top = 50 + y * 40 + '%'; } }
 function padBox(brake) {
-  pad = el('i'); const box = el('div', { className: 'pad' }, pad); let on = false; const mv = e => { const r = box.getBoundingClientRect(), c = v => Math.max(-1, Math.min(1, v)); a.demo = 0; stick(c(((e.clientX - r.left) / r.width - .5) * 2.5), c(((e.clientY - r.top) / r.height - .5) * 2.5)); }; box.addEventListener('pointerdown', e => { on = true; box.setPointerCapture(e.pointerId); mv(e); }); box.addEventListener('pointermove', e => on && mv(e)); for (const k of ['pointerup', 'pointercancel']) box.addEventListener(k, () => { on = false; stick(0, 0); });
+  pad = el('i'); const box = el('div', { className: 'pad' }, pad); let on = false; const mv = e => { const r = box.getBoundingClientRect(), c = v => Math.max(-1, Math.min(1, v)); a.demo = 0; const x = c(((e.clientX - r.left) / r.width - .5) * 2.5), y = c(((e.clientY - r.top) / r.height - .5) * 2.5); stick(fine(x), fine(y)); pad.style.left = 50 + x * 40 + '%'; pad.style.top = 50 + y * 40 + '%'; }; box.addEventListener('pointerdown', e => { on = true; box.setPointerCapture(e.pointerId); mv(e); }); box.addEventListener('pointermove', e => on && mv(e)); for (const k of ['pointerup', 'pointercancel']) box.addEventListener(k, () => { on = false; stick(0, 0); });
   return el('div', { className: 'row', style: 'flex-wrap:nowrap;gap:14px' }, box, el('div', {}, el('p', { className: 'hint' }, t('stickHint')), brake && brakeBtn()));
 }
 function brakeBtn() { const b = btn(t('brakes'), () => {}); b.style.marginTop = '8px'; b.addEventListener('pointerdown', e => { b.setPointerCapture(e.pointerId); a.brakePedal = 1; }); for (const k of ['pointerup', 'pointercancel']) b.addEventListener(k, () => { a.brakePedal = 0; }); return b; }
@@ -158,7 +159,7 @@ function tickUi() { if (nowBox) { const s = WORDS[ui.sel].now(a)[L]; if (nowBox.
 
 // ---- keys
 const held = new Set(), ARROWS = { ArrowLeft: 1, ArrowRight: 1, ArrowUp: 1, ArrowDown: 1 };
-const keys = () => { a.demo = 0; stick((held.has('ArrowRight') ? 1 : 0) - (held.has('ArrowLeft') ? 1 : 0), (held.has('ArrowDown') ? 1 : 0) - (held.has('ArrowUp') ? 1 : 0)); };
+let push = null; const keys = () => { a.demo = 0; push = [(held.has('ArrowRight') ? 1 : 0) - (held.has('ArrowLeft') ? 1 : 0), (held.has('ArrowDown') ? 1 : 0) - (held.has('ArrowUp') ? 1 : 0)]; };
 addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || e.altKey || tab === 'test' && !solo) return;
   if (cam.area === 'mcdu' && tab !== 'read') { const k = e.key === 'Backspace' ? 'CLR' : e.key.toUpperCase(); if (k.length === 1 && k !== ' ' && KEYS.some(q => q.k === k) || k === 'CLR') { e.preventDefault(); key(a, k); return; } }
   if (e.key === 'b' || e.key === 'B') { a.brakePedal = 1; held.add(e.key); return; } if (ARROWS[e.key]) { e.preventDefault(); held.add(e.key); keys(); } else if (e.key === 'Escape') { if (pop) closePop(); else { ui.sel = null; look('whole'); if (!G && !solo) render(); } } });
@@ -168,6 +169,7 @@ addEventListener('keyup', e => { if (held.delete(e.key)) { if (/^b$/i.test(e.key
 let last = 0, due = 0, acc = 0; const callEl = $('#call');
 function frame(now) {
   requestAnimationFrame(frame); const dt = Math.min(.1, (now - last) / 1000 || 0); last = now; const m = 1 - Math.exp(-dt * 9); if (Math.abs(cam.tk - cam.k) + Math.abs(cam.tx - cam.x) + Math.abs(cam.ty - cam.y) > .01) { cam.k += (cam.tk - cam.k) * m; cam.x += (cam.tx - cam.x) * m; cam.y += (cam.ty - cam.y) * m; place(); }
+  if (push) { stick(ease(a.stick.x, push[0], dt), ease(a.stick.y, push[1], dt)); if (!push[0] && !push[1] && !a.stick.x && !a.stick.y) push = null; }
   if (!frozen) { acc += dt; if (a.demo && !pts.size) { a.stick.y = a.demo; if (a.floor) a.demo = 0, stick(0, 0); } while (acc > .0333) { acc -= .0333; for (let n = 0; n < rate; n++) { P.step(a, .0333); if (G && tab === 'guide') watch(.0333); if (solo) soloTick(.0333); } } }
   if (G?.done && tab === 'guide' && !step()?.opts && now - G.done > 1100) next();
   due += dt; if (due < .032) return; due = 0; ui.now = now / 1000; ui.over = cam.y > 0 || cam.area === 'overhead'; S.hear(a, !frozen && (tab !== 'test' || !!solo)); N.draw(a, ui); g.putImageData(img, 0, N.OH); if (ui.over) g.putImageData(sky, 0, 0); const c = a.call && a.t - a.callT < 2.2 ? a.call : ''; if (callEl.textContent !== c) callEl.textContent = c; tickUi();

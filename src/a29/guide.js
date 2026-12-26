@@ -15,7 +15,7 @@ export const glide = (a, kt = P.speeds(a).vapp) => {
 };
 // no engine: aim at the runway and let the nose keep the speed
 export const dead = a => {
-  if (a.ground) { a.stick.x = a.stick.y = 0; return; } const g = P.groundVel(a), h = P.ra(a), d = 500 - a.x; level(a, c(P.wrap(P.RWY + c(a.y / 9, -25, 25) - g.trk) * 1.6, -20, 20)); if (h < 45) return nose(a, h < 22 ? -.9 : -3, .16);
+  if (a.ground) { a.stick.x = a.stick.y = 0; return; } const g = P.groundVel(a), h = P.ra(a), d = 500 - a.x; level(a, c(P.wrap(P.RWY + c(a.y / 9, -25, 25) - g.trk) * 1.6, -20, 20)); if (h < 85) return nose(a, h < 28 ? -.9 : -3.5, .16);
   const dirty = a.gear > .5, V = P.cas(a), want = dirty ? 106 : 120, aim = -Math.atan(a.alt / Math.max(80, d)) / P.RAD, gam = dirty ? c(aim, -14, -3) + c((V < 98 ? V - 98 : 0) * .4, -4, 0) : a.gamma + (V - want) * .12 - a.acc * 1.5; nose(a, c(gam, -14, 2), .12);
 };
 const down = a => a.ground && !a.over;

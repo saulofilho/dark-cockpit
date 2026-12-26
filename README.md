@@ -325,6 +325,10 @@ top speed, leave the ground later with the short nose leg, and refuse to start w
 is landed by hand 27 times and eight times more with the engine stopped; it has to pass Mach 1.95,
 lose its engine if you close the throttle up there, and starve with full wings if the transfer is off.
 
+And a simulated person flies every lesson that needs a hand, on all eight cockpits: a third of a
+second late, with arrow keys or a thumb on the pad, never exact, eight times each. That is why a
+held key starts soft and grows, and why the pad is finer near its middle.
+
 `node tools/media.mjs` redraws the pictures above (needs ffmpeg).
 
 ## How true is it?
