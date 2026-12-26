@@ -20,5 +20,7 @@ a = P.run(P.scene('final'), 8); N.draw(a, { ...ui, over: true }); ff(Buffer.from
 { const Q = await import('../src/f14/plane.js'), M = await import('../src/f14/panel.js'); M.paint(); M.draw(Q.run(Q.scene('groove'), 22), { now: 0 }); ff(crop(0, 0, W, 985), `${W}x985`, ['-frames:v', '1'], 'panel-f14.png'); }
 // the A-29, on short final
 { const Q = await import('../src/a29/plane.js'), M = await import('../src/a29/panel.js'); M.paint(); M.draw(Q.run(Q.scene('final'), 50), { now: 0 }); ff(crop(0, 0, W, 985), `${W}x985`, ['-frames:v', '1'], 'panel-a29.png'); }
+// the F-5E, on short final
+{ const Q = await import('../src/f5/plane.js'), M = await import('../src/f5/panel.js'); M.paint(); M.draw(Q.run(Q.scene('final'), 20), { now: 0 }); ff(crop(0, 0, W, 985), `${W}x985`, ['-frames:v', '1'], 'panel-f5.png'); }
 // the entrance: the door opens
 { const E = await import('../src/home.js'), fr = []; E.paint(); for (let i = 0; i < 48; i++) { const s = Math.max(0, i / 12 - .6); E.doorway(s < .45 ? s / .45 : s < .95 ? 1 + (s - .45) / .5 : Math.min(3, 2 + (s - .95) / 1.1), s, 0); fr.push(crop(200, 0, 720, 460)); } ff(Buffer.concat(fr), '720x460', ['-vf', 'split[a][b];[a]palettegen=max_colors=64[p];[b][p]paletteuse=dither=none:diff_mode=rectangle'], 'door.gif'); }

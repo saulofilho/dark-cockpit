@@ -7,7 +7,7 @@ body { display: flex; flex-direction: column; background: var(--m0); color: var(
 header { display: flex; align-items: center; gap: 16px; padding: 8px 16px; background: var(--m2); border-bottom: 2px solid #000; box-shadow: inset 0 1px var(--m4); }
 h1 { font: 400 30px/1 Marquee, monospace; letter-spacing: 1px; color: var(--ink); }
 .type { font: 16px/1 Precinct, monospace; color: var(--lit); margin-right: auto; }
-.planes { margin-right: auto; }
+.planes { margin-right: auto; } .planes button { white-space: nowrap; padding: 9px 8px; }
 nav, .lang, .planes { display: flex; gap: 6px; }
 button { font: 16px/1.15 Precinct, monospace; color: var(--lit); background: #121418; border: 1px solid #000; box-shadow: inset 0 1px var(--m4), 0 0 0 1px var(--m3); padding: 9px 12px; min-height: 38px; cursor: pointer; }
 button:hover { background: #20242a; } button:active { background: #000; }
@@ -35,7 +35,7 @@ aside p { max-width: 62ch; } ul.how { padding: 0; list-style: none; } ul.how li 
 .dots { display: flex; gap: 4px; } .dots i { flex: 1; height: 8px; background: var(--m2); } .dots i.good { background: var(--green); } .dots i.bad { background: var(--red); } .dots i.cur { background: var(--yel); }
 .verdict { margin: 12px 0; } .verdict b { font: 400 18px Precinct, monospace; } .verdict.good b { color: var(--green); } .verdict.bad b { color: var(--red); } .big { font: 400 56px/1 Marquee, monospace; color: var(--lit); margin: 10px 0; }
 .cols { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; align-items: center; font-size: 15px; } .cols i { width: 22px; height: 12px; } .legal { margin-top: 26px; }
-@media (max-width: 860px) { body { height: auto; min-height: 100%; } header { flex-wrap: wrap; gap: 8px 12px; padding: 8px 12px; } h1 { font-size: 26px; } main { display: block; } #stage { height: 52vh; position: sticky; top: 0; z-index: 2; } aside { border: 0; overflow: visible; min-height: 60vh; } #areas { right: 0; flex-wrap: nowrap; overflow-x: auto; padding: 2px; } #areas button { padding: 6px 8px; font-size: 15px; flex: none; } nav { order: 3; width: 100%; } nav button { flex: 1; } }
+@media (max-width: 860px) { .planes { flex-wrap: wrap; } body { height: auto; min-height: 100%; } header { flex-wrap: wrap; gap: 8px 12px; padding: 8px 12px; } h1 { font-size: 26px; } main { display: block; } #stage { height: 52vh; position: sticky; top: 0; z-index: 2; } aside { border: 0; overflow: visible; min-height: 60vh; } #areas { right: 0; flex-wrap: nowrap; overflow-x: auto; padding: 2px; } #areas button { padding: 6px 8px; font-size: 15px; flex: none; } nav { order: 3; width: 100%; } nav button { flex: 1; } }
 
 .checks { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 6px; } .checks li { color: var(--soft); padding-left: 28px; position: relative; line-height: 1.4; } .checks li::before { content: ''; position: absolute; left: 2px; top: 4px; width: 12px; height: 12px; border: 2px solid var(--m3); } .checks li.on { color: var(--ink); } .checks li.on::before { background: var(--green); border-color: var(--green); }
 
@@ -51,4 +51,4 @@ h1 a { color: inherit; text-decoration: none; } h1 a:hover { color: var(--lit); 
 .aboard h3 { font-size: 20px; color: var(--ink); margin: 34px 0 10px; } .fleet { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 .fleet a { display: block; background: var(--m1); color: inherit; text-decoration: none; border: 1px solid #000; box-shadow: 0 0 0 1px var(--m3); } .fleet a:hover, .fleet a:focus-visible { background: var(--m2); box-shadow: 0 0 0 2px var(--green); outline: 0; } .fleet canvas { position: static; display: block; width: 100%; height: auto; } .fleet div { padding: 12px 14px 14px; } .fleet b { display: block; font: 400 21px/1.15 Precinct, monospace; margin-bottom: 6px; } .fleet span { display: block; color: var(--soft); font-size: 15px; line-height: 1.45; } .fleet i { display: block; margin-top: 8px; font: 400 15px/1.2 Precinct, monospace; color: var(--green); }
 .aboard .legal { margin-top: 30px; font-size: 14px; color: var(--soft); }
-@media (max-width: 860px) { .ways { grid-template-columns: 1fr 1fr; } .fleet { grid-template-columns: 1fr; } .aboard { padding: 24px 16px 40px; } .aboard h2 { font-size: 36px; } .aboard p { font-size: 17px; } }
+@media (max-width: 860px) { .planes { flex-wrap: wrap; } .ways { grid-template-columns: 1fr 1fr; } .fleet { grid-template-columns: 1fr; } .aboard { padding: 24px 16px 40px; } .aboard h2 { font-size: 36px; } .aboard p { font-size: 17px; } }

@@ -50,7 +50,7 @@ export function doorway(p, t, L) {
   const keep = px.slice(200 * W, 265 * W); lever(1); signs(L); const s = px.slice(200 * W, 265 * W); px.set(keep, 200 * W); round(CX - 34 + dx, 206 + dy, 68, 40, 7, (i, j) => s[(6 + j) * W + CX - 34 + i]);
 }
 
-// ---- the five, from the side. Every picture is 300 by 100
+// ---- every one of them, from the side. Every picture is 300 by 100
 const WHITE = rgb(226, 232, 232), GREY = rgb(150, 162, 172), DARK = rgb(70, 80, 92), GLASS = rgb(30, 44, 66), GROUND = rgb(30, 38, 46);
 const tube = (x0, x1, y, r, nose, tail, c, lo) => { for (let x = x0; x <= x1; x++) { const a = clamp((x - x0) / nose, 0, 1), b = clamp((x1 - x) / tail, 0, 1), up = r * Math.sqrt(1 - (1 - a) ** 2), dn = up * b, top = b < 1 ? up * (.55 + .45 * b) : up; for (let j = -Math.round(top); j <= dn * (b < 1 ? 1.4 * b - .4 * b * b : 1); j++) dot(x, y + j, j > r * .35 + bayer(x, j) * 3 ? lo : c); } };
 const wheel = (x, y) => { box(x - 1, y - 8, 2, 8, GREY); disc(x, y, 3, INK); dot(x, y, GREY); }, windows = (x0, x1, y, st = 5) => { for (let x = x0; x < x1; x += st) box(x, y, 2, 3, GLASS); }, pod = (x, y, w, h) => { round(x, y, w, h, 4, (i, j) => j > h * .6 ? DARK : i < 3 ? STEEL : GREY); };
@@ -64,6 +64,9 @@ export const PICTURES = {
   },
   a29: () => {
     const G1 = rgb(92, 112, 84), G2 = rgb(58, 76, 66); poly([[206, 44], [222, 18], [236, 18], [242, 46]], G2); tube(56, 246, 50, 11, 26, 104, G1, G2); poly([[50, 46], [58, 42], [58, 58], [50, 54]], RED); poly([[104, 41], [116, 29], [142, 27], [160, 32], [172, 42]], GLASS); line(116, 30, 142, 28, WHITE); line(132, 28, 132, 41, G2); poly([[214, 44], [252, 41], [254, 44], [230, 48]], G2); poly([[108, 58], [158, 57], [172, 60], [116, 63]], G2); box(74, 52, 12, 4, INK); for (let j = 18; j < 82; j++) if (bayer(54, j) < .6) box(52, j, 2, 1, STEEL); wheel(82, 82); box(81, 60, 3, 20, GREY); wheel(142, 82); box(141, 62, 3, 18, GREY); disc(190, 50, 4, rgb(240, 200, 60)); disc(190, 50, 2, rgb(40, 90, 170));
+  },
+  f5: () => {
+    const G1 = rgb(118, 136, 140), G2 = rgb(74, 92, 98), G3 = rgb(150, 168, 168); poly([[208, 46], [226, 16], [242, 16], [246, 46]], G1); poly([[232, 46], [238, 18], [242, 16], [246, 46]], G2); line(14, 54, 40, 53, G3); poly([[34, 54], [62, 48], [92, 43], [200, 42], [262, 48], [264, 58], [200, 63], [96, 62], [58, 58]], G1); poly([[58, 57], [264, 55], [264, 58], [200, 63], [96, 62]], G2); poly([[78, 44], [90, 36], [106, 34], [124, 38], [134, 43]], GLASS); line(90, 36, 106, 34, WHITE); line(98, 35, 98, 43, G2); poly([[118, 49], [126, 48], [126, 58], [118, 57]], INK); poly([[136, 54], [212, 53], [204, 57], [150, 57]], G3); poly([[220, 56], [258, 57], [254, 60], [232, 59]], G3); box(262, 49, 8, 8, INK); box(116, 53, 2, 1, INK); wheel(84, 82); box(83, 60, 3, 20, GREY); wheel(172, 82); box(171, 61, 3, 19, GREY); disc(190, 49, 4, rgb(240, 200, 60)); disc(190, 49, 2, rgb(40, 90, 170)); box(100, 47, 12, 2, RED);
   },
 };
 export function side(id) { clip(0, 0, 300, 100); for (let y = 0; y < 100; y++) for (let x = 0; x < 300; x++) dot(x, y, y < 85 ? shade([rgb(20, 28, 54), rgb(46, 46, 92), rgb(104, 68, 116), rgb(206, 112, 104)], y / 110, x, y) : y === 85 ? rgb(90, 100, 110) : GROUND); for (let x = 4; x < 300; x += 40) box(x, 92, 22, 2, rgb(200, 200, 190)); PICTURES[id](); const o = new Uint32Array(30000); for (let y = 0; y < 100; y++) o.set(px.subarray(y * W, y * W + 300), y * 300); clip(); return o; }

@@ -3,11 +3,11 @@
 ![The A320 panel in pixel art, on final approach](media/card.png)
 
 Working cockpits in pixel art, made for learning: the **Airbus A320**,
-the **Boeing 737-800**, the **Embraer E190**, and two military ones: the front seat of an
-**F-14A Tomcat** and the **A-29 Super Tucano**. A guide shows you one control at a time and waits
+the **Boeing 737-800**, the **Embraer E190**, and three military ones: the front seat of an
+**F-14A Tomcat**, the **A-29 Super Tucano** and the **F-5E Tiger II**. A guide shows you one control at a time and waits
 while you use it. In the browser, in English and Portuguese.
 
-All five are complete: from a dark, parked aeroplane to a landing and back to dark.
+All six are complete: from a dark, parked aeroplane to a landing and back to dark.
 
 The name is an Airbus idea: when all is normal, the lights are out. If something
 is lit, it wants you to look. That is the first thing to learn here.
@@ -19,20 +19,21 @@ is lit, it wants you to look. That is the first thing to learn here.
 ![The aircraft door opens onto a warm vestibule, and a dark cockpit behind it](media/door.gif)
 
 The page opens on the door of an aeroplane. Click it: the lever lifts, the door
-slides away, and inside you find what this is and the five aeroplanes to choose
+slides away, and inside you find what this is and the six aeroplanes to choose
 from. The name at the top of the simulator takes you back there. An address with
-`?plane=a320` (or `b738`, `e190`, `f14`, `a29`) skips the door.
+`?plane=a320` (or `b738`, `e190`, `f14`, `a29`, `f5`) skips the door.
 
 ## What you can do
 
-- **Guide**: twelve chapters on the A320 and the 737, thirteen on the E190, fourteen on the F-14, thirteen on the A-29. Each step marks a control in yellow, says what to
+- **Guide**: twelve chapters on the A320 and the 737, thirteen on the E190, fourteen on the F-14, thirteen on the A-29,
+  fifteen on the F-5. Each step marks a control in yellow, says what to
   do and why, waits for you, and checks the aeroplane itself. "Do it for me"
   shows the move when you are stuck.
 - **Read**: click anything. You get what it is, how to read it, and a sentence
   about what it shows right now. Most entries also name the same thing in the
   other aeroplanes, with a button that takes you there.
 - **Fly**: twelve situations on the A320, thirteen on the 737 and on the E190,
-  sixteen on the F-14 and on the A-29,
+  sixteen on the F-14 and on the A-29, seventeen on the F-5,
   with no teacher, from cold and dark to an engine fire. Click any control on the panel to use it.
 - **Test**: ten questions a round, on the front panel, the ceiling and the flight computer.
   Find the switch, read the page, spot the one light or knob that is out of place.
@@ -172,6 +173,33 @@ engine burns, it becomes a glider.
 | Generator fault | read VOLT and AMP, reset once |
 | Fire, and no other engine | cut, shut off, glide, land without power |
 
+### The F-5E Tiger II
+
+![The F-5E on short final, farmland around the runway](media/panel-f5.png)
+
+Small, fast and bare. Two engines with afterburners, a wall of round clocks in
+pairs, and no autopilot at all: a well-trimmed aeroplane is the only rest you
+get. The flaps think for themselves, the nose leg stretches to help the
+take-off, and a parachute does most of the stopping.
+
+| Chapter | You learn to |
+| --- | --- |
+| First look | read the clocks in five glances, compare the twins, look for an autopilot that is not there |
+| By hand | roll, pull 3 G, see the flaps come out alone, brake, trim |
+| The green ring | land by the angle, go past it until the wing shakes, recover |
+| Faster than sound | light the afterburners, check the nozzles, pass Mach 1, read the price in fuel |
+| Wake the aeroplane | battery, lamp test, generators, pumps, canopy, a hose from outside |
+| Start the engines | air, 10%, fuel, left engine first |
+| Ready to go | flaps, dampers, the long nose leg, pitot heat |
+| Take-off | MIL, MAX, pull at 135 kt, wheels up before 260 |
+| Level, and balanced | level off by hand, trim, even out two unequal tanks |
+| The way home | one needle for the field, one line for the runway |
+| Landing | three green, green ring, four lamps, parachute |
+| Put it to sleep | let the parachute go, then switch off in order |
+| Generator fault | lamp, panel, switch: reset, then on |
+| An engine goes quiet | hold 240 to 250 kt and let the wind relight it |
+| Fire in the right engine | starve it, then land on the other |
+
 ### Hands
 
 Buttons and switches act on a click. Knobs and levers open a small menu: turn,
@@ -197,7 +225,8 @@ mostly talks: HIGH SPEED, LANDING GEAR, AUTOPILOT, THROTTLE, NO TAKEOFF. It
 borrows the 737's bell for fire. On the F-14 an officer on the ship talks to you
 (CALL THE BALL, POWER, WAVE OFF), the pedals shake above 21 units, and a fire
 makes no sound at all. The A-29 has one engine in front and a voice that names
-the trouble: STALL, PULL UP, SPEED, LANDING GEAR, MINIMUM, JOKER, BINGO.
+the trouble: STALL, PULL UP, SPEED, LANDING GEAR, MINIMUM, JOKER, BINGO. The F-5 never speaks: a
+horn for forgotten wheels, a thump when the burners light, and the lamps.
 
 The sounds follow the logic of the real ones, but they are not recordings, and
 their pitch and rhythm were not checked against an aeroplane. On an A320,
@@ -223,14 +252,16 @@ Mach 1 and landed on the ship 27 times by its autopilot, in nine winds and from
 three positions; it also has to miss the wires and fly again,
 and to refuse to start without the ship's cable and hose. The A-29 is landed 27
 times, on the beam and then by hand, in different winds, and six times more with the engine
-stopped; then one single aeroplane goes through the eight chapters of the whole flight.
+stopped; then one single aeroplane goes through the eight chapters of the whole flight. The F-5 is
+landed by hand 27 times in different winds and three times on one engine; it has to reach its real
+top speed, leave the ground later with the short nose leg, and refuse to start without the hose.
 
 `node tools/media.mjs` redraws the pictures above (needs ffmpeg).
 
 ## How true is it?
 
 **For study only. It is not flight training, and it is not made by or connected
-to Airbus, Boeing, Embraer, Grumman, the US Navy or the Brazilian Air Force. No pilot has reviewed it.**
+to Airbus, Boeing, Embraer, Northrop Grumman, the US Navy or the Brazilian Air Force. No pilot has reviewed it.**
 
 Layout, colours and limits follow the sources below. The aeroplane is a
 simplified model of an A320 with CFM56 engines at about 64 tonnes: speeds, fuel
@@ -303,6 +334,20 @@ only drawn. Ice protection, inertial separator, under-wing tanks, PMU MAN,
 STHD, EXT PWR, BKP BAT, ACFT INTC and SMS move and change nothing, or only write their message. There is no
 rudder pedal, no spin and no ejection.
 
+On the F-5: the field, the lagoon and the beacon are invented, the aeroplane
+starts and stops on the runway, and the wind is steady. It is empty: the weapon
+switches are only drawn, the sight circle and the radar work without anything to
+find, and nobody looks at you on the warning receiver. The clocks are drawn in
+their places from photographs of one F-5E, but some consoles were rearranged to
+fit in one view: the ground crew, the speed brake and flap switches of the
+throttles, and the COURSE and HEADING knobs (on the real compass) have panels of
+their own. Both throttles move together, except for OFF. The hook is a lamp. The
+wheels fall in 18 seconds by the alternate release instead of about 35. A
+wrong start only runs hot. Oxygen, canopy jettison, IFF, flares, radio keys,
+temperature knobs and external tanks are only drawn; crossfeed, anti-ice and
+cabin pressure do little more than move. There is no rudder pedal, no spin and
+no ejection.
+
 The checklists are a teaching version, shorter than an airline's.
 
 ## Sources
@@ -356,6 +401,15 @@ The checklists are a teaching version, shorter than an airline's.
 - [Embraer EMB 314 Super Tucano](https://en.wikipedia.org/wiki/Embraer_EMB_314_Super_Tucano),
   Wikipedia: engine, weights, top speed, climb.
 
+- [DCS F-5E-3 flight manual](https://digitalcombatsimulator.com/upload/iblock/528/DCS%20F-5%D0%95-3%20Flight%20Manual_ENG.pdf),
+  Eagle Dynamics: every control and lamp of the F-5E, the start and shutdown, the
+  automatic flaps, speeds, limits, fuel balancing, the airstart and landing on one
+  engine. It describes a simulator. The main source for the F-5; none of its
+  pictures are included here.
+- Photographs from Wikimedia Commons, used to place the instruments and not
+  included here: [F-5E cockpit lamp check](https://commons.wikimedia.org/wiki/File:F-5E_Cockpit_Lampcheck.jpg)
+  and others of the same type.
+
 On the A320, engine limits, the 1+F and 2 flap speeds, the size of the map sector in ARC and
 the speed formulas come from general knowledge of the type, not from the pages
 above. On the 737, the same is true of the flap speeds on the plate, the reference
@@ -372,11 +426,13 @@ weights, the formula from units to degrees, the start of the red marks, the word
 of the officer on the ship and when they come, and the limits for coupling to the
 ship. On the A-29 it is true of the drag, lift and thrust numbers, the glide
 rules (550 ft a mile), the times of the start, the approach speed formula, the BINGO of 180 kg,
-and how each autopilot button behaves in detail. Check them against a manual before relying
+and how each autopilot button behaves in detail. On the F-5 it is true of the drag,
+lift and thrust numbers, the fuel flow, the times of the start, how far each lamp
+lags behind the engine, and how strongly the parachute pulls. Check them against a manual before relying
 on them.
 
 ## Next
 
-Another military aircraft, the F-5 or the Mirage III, and the back seat of the F-14.
+Another military aircraft, the Mirage III, and the back seat of the F-14.
 
 Pixel fonts: Precinct and Marquee, SIL Open Font License (`fonts/OFL.txt`).
