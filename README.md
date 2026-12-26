@@ -333,6 +333,11 @@ held key starts soft and grows, and why the pad is finer near its middle.
 stands out from the engine in the situation where it plays (the line to run is at its top; it needs a
 browser). The voice belongs to your system and is not measured.
 
+`tools/fits.js` goes through every step of the guide on the screen it is opened on and checks that the
+marked control and the words are in view and that a finger fits on the control. On a phone the guide
+moves close to the control; what stays small gets a full-size button under the words, and the flight
+computers take the phone's own keyboard.
+
 `node tools/media.mjs` redraws the pictures above (needs ffmpeg).
 
 ## How true is it?

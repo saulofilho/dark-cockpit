@@ -40,14 +40,18 @@ cv.addEventListener('pointermove', e => {
   if (pts.size === 2) { const [p, q] = [...pts.values()], d = Math.hypot(p[0] - q[0], p[1] - q[1]), r = stage.getBoundingClientRect(); if (pinch) zoom(d / pinch, (p[0] + q[0]) / 2 - r.left, (p[1] + q[1]) / 2 - r.top); pinch = d; return; }
   moved += Math.hypot(dx, dy); if (moved > 6) { cam.tx = cam.x += dx; cam.ty = cam.y += dy; if (cam.area) { cam.area = null; drawAreas(); } place(); }
 });
-const up = e => { if (!pts.has(e.pointerId)) return; pts.delete(e.pointerId); pinch = 0; if (e.type === 'pointerup' && moved <= 6 && !pts.size) press(...world(e)); };
+const up = e => { if (!pts.has(e.pointerId)) return; pts.delete(e.pointerId); pinch = 0; if (e.type === 'pointerup' && moved <= 6 && !pts.size) press(...(e.pointerType === 'touch' && tab !== 'read' ? nearest(...world(e)) : world(e))); };
+// a finger is wide: when it lands beside a control, take the closest one within 16 pixels of the glass
+function nearest(x, y) { if (reach(x, y)) return [x, y]; let best = null, d0 = 16 / cam.k; for (const { b } of CONTROLS) { if (!b) continue; const qx = Math.max(b[0] + 1, Math.min(b[0] + b[2] - 1, x)), qy = Math.max(b[1] + 1, Math.min(b[1] + b[3] - 1, y)), d = Math.hypot(qx - x, qy - y); if (d < d0 && reach(qx, qy)) { d0 = d; best = [qx, qy]; } } return best || [x, y]; }
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('pointerleave', () => { $('#tip').hidden = true; });
 function press(x, y) {
   const h = N.hit(x, y); if (tab === 'test' && !solo) { if (!quiz?.cur || quiz.done) return; if (quiz.cur.ctl) { const c = reach(x, y); if (c || h) settle(!!c && quiz.cur.ctl.includes(c.id)); } else if (quiz.cur.kind === 'find' && h) answerFind(h); return; }
   const c = reach(x, y); if (tab === 'read') { if (c?.lesson === 'ecp') c.tap(a, ui); if (h) choose(h.id, h.b, false); return; }
   // flying: a click is a hand on the control
-  if (c?.tap) { closePop(); S.click(); c.tap(a, ui); settleNow(); } else if (c) openPop(c); else if (h) openPop({ id: h.id, lesson: h.id, b: h.b, picks: [] }); else closePop();
+  if (c?.tap) { closePop(); S.click(); c.tap(a, ui); settleNow(); stepBack(); } else if (c) openPop(c); else if (h) openPop({ id: h.id, lesson: h.id, b: h.b, picks: [] }); else closePop();
 }
+// the hand has done its part: step back and watch what it does
+const stepBack = () => { if (!G?.close || !step()?.wait) return; G.close = false; show0(); };
 const settleNow = () => { if (frozen) P.step(a, 1e-4); tickUi(); };
 
 // ---- the little menu that opens beside a knob or a lever
@@ -101,7 +105,7 @@ function flyView() {
 // ---- guide: one chapter at a time, one step at a time
 let G = null; const doneSet = new Set((store.get('done') || '').split(',').filter(Boolean)), step = () => G && G.c.steps[G.i];
 function openChapter(c, keep) {
-  if (!keep) { a = begin(c, ui); } G = { c, i: -1 }; tab = 'guide'; frozen = false; rate = 1; ui.page = null; ui.mode = kit.map; ui.range = c.flight ? 20 : 40; if (c.id === 'cruise') ui.range = 40; stick(0, 0); a.brakePedal = 0; tabs(); next();
+  if (!keep) { a = begin(c, ui); } G = { c, i: -1 }; tab = 'guide'; frozen = false; rate = 1; ui.page = null; ui.mode = kit.map; ui.range = c.flight ? 20 : 40; if (c.id === 'cruise') ui.range = 40; stick(0, 0); a.brakePedal = 0; tabs(); next(); if (narrow()) scrollTo(0, $('#top').offsetHeight);
 }
 function next() {
   G.i++; Object.assign(G, { held: 0, done: 0, auto: 0, wrong: null, waiting: false }); rate = 1; closePop(); ui.good = undefined; ui.sel = null; a.stick.x = a.stick.y = 0; a.brakePedal = 0; const s = step();
@@ -109,8 +113,20 @@ function next() {
 }
 // a corner of the ceiling, close enough to read the labels
 function zoomIn(b) { const O = N.AREAS.overhead, x0 = Math.min(...b.map(q => q[0])), y0 = Math.min(...b.map(q => q[1])), x1 = Math.max(...b.map(q => q[0] + q[2])), y1 = Math.max(...b.map(q => q[1] + q[3])), w = Math.max(400, x1 - x0 + 60), h = Math.max(260, y1 - y0 + 60), x = Math.max(O[0], Math.min(O[0] + O[2] - w, (x0 + x1 - w) / 2)), y = Math.max(O[1], Math.min(O[1] + O[3] - h, (y0 + y1 - h) / 2)); cam.area = 'overhead'; fitTo([x, y, w, h], 4); drawAreas(); }
+// on a narrow screen the guide goes close to the control it asks for, until a finger fits on it
+const narrow = () => stage.clientWidth < 600, FINGER = 34;
+function closeUp(ids) { const b = ids.map(spot), k = FINGER / Math.min(...b.map(q => Math.max(q[2], q[3]))); if (k <= cam.tk) return false; const r = stage.getBoundingClientRect(), x0 = Math.min(...b.map(q => q[0])), y0 = Math.min(...b.map(q => q[1])), x1 = Math.max(...b.map(q => q[0] + q[2])), y1 = Math.max(...b.map(q => q[1] + q[3])), w = Math.max(r.width / k, 210, x1 - x0 + 24), h = Math.max(150, y1 - y0 + 24); fitTo([(x0 + x1 - w) / 2, (y0 + y1 - h) / 2, w, h], 4); return true; }
+const offGlass = b => cam.tx + b[0] * cam.tk < -2 || cam.ty + b[1] * cam.tk < 0 || cam.tx + (b[0] + b[2]) * cam.tk > stage.clientWidth + 2 || cam.ty + (b[1] + b[3]) * cam.tk > stage.clientHeight + 2;
+function around(b) { const x0 = Math.min(...b.map(q => q[0])), y0 = Math.min(...b.map(q => q[1])), x1 = Math.max(...b.map(q => q[0] + q[2])), y1 = Math.max(...b.map(q => q[1] + q[3])), w = Math.max(400, x1 - x0 + 40), h = Math.max(260, y1 - y0 + 40); fitTo([(x0 + x1 - w) / 2, (y0 + y1 - h) / 2, w, h], 4); }
+// what is still too small for a finger gets a full-size button under the words, and typing gets the phone's own keyboard
+function bigHands(s) {
+  if (!narrow() || !s.ok) return null; const small = spotsOf(s).map(k => ONE[k]).filter(c => c && Math.max(c.b[2], c.b[3]) * cam.tk < 26), out = small.flatMap(c => c.tap ? [mirror(c.name || WORDS[c.lesson].name[L], c.tap, c.on)] : c.picks.map(pick));
+  if (s.type) { const box = el('input', { type: 'text', autocapitalize: 'characters', autocomplete: 'off', spellcheck: false, placeholder: t('typeHere'), 'aria-label': t('typeHere') }); box.addEventListener('input', () => { for (const q of box.value.toUpperCase()) if (KEYS.some(o => o.k === q)) key(a, q); box.value = ''; settleNow(); }); out.unshift(box, btn('CLR', () => { S.click(); key(a, 'CLR'); settleNow(); })); }
+  return out.length ? el('div', { className: 'row gap hands' }, out) : null;
+}
 const focusOn = b => { const h = homeOf(b); h === 'overhead' ? zoomIn(b) : look(h); };
-function show() { const s = step(), b = spotsOf(s).map(spot), h = homeOf(b); ui.marks = b; if (h === 'overhead' && s.spot !== 'overhead') return zoomIn(b); look(s.area || (['taxi', 'takeoff', 'land'].includes(G.c.id) || G.c.pad ? { captain: 'front', centre: 'front', shield: 'front', rpanel: 'front', pedestal: 'whole' }[h] || h : h)); }
+function show() { show0(); const s = step(), ids = spotsOf(s); G.close = narrow() && !!s.ok && !s.fly && cam.area !== 'mcdu' && ids.every(k => ONE[k]) && closeUp(ids); if (narrow() && !s.fly && !G.close && ids.some(k => offGlass(spot(k)))) around(ids.map(spot)); if (narrow() && scrollY > $('#top').offsetHeight + 4) scrollTo(0, $('#top').offsetHeight); }
+function show0() { const s = step(), b = spotsOf(s).map(spot), h = homeOf(b); ui.marks = b; if (h === 'overhead' && s.spot !== 'overhead') return zoomIn(b); look(s.area || (['taxi', 'takeoff', 'land'].includes(G.c.id) || G.c.pad ? { captain: 'front', centre: 'front', shield: 'front', rpanel: 'front', pedestal: 'whole' }[h] || h : h)); }
 function finishStep() { if (G.done) return; G.done = performance.now(); ui.good = true; stick(0, 0); a.brakePedal = 0; rate = 1; render(); }
 // called for every tick of the aeroplane, so that fast time stops at the right moment
 function watch(dt) { const s = step(); if (!s || G.done) return; if (G.auto) { assist(a, ui, s, G.auto === 1); G.auto = 2; } if (s.ready && G.waiting !== !s.ready(a)) { G.waiting = !s.ready(a); render(); } if (!s.ok) return; if (s.ok(a, ui)) { G.held += dt; if (G.held >= (s.hold || .25)) finishStep(); } else G.held = 0; }
@@ -123,7 +139,9 @@ function guideView() {
   out.push(el('p', { className: 'say' }, s.say[L])); const why = el('p', { className: 'why' }, s.why[L]);
   if (s.type) out.push(el('p', { className: 'typed' }, s.type), el('p', { className: 'hint' }, t('typeHint')));
   if (s.opts) { G.order ||= s.opts(a).map((o, i) => [o, i]).sort((p, q) => (p[0][0] < q[0][0] ? -1 : 1)); out.push(el('div', { className: 'opts' }, G.order.map(([o, i]) => { const b = btn(o[L], () => { if (i === s.right) { G.wrong = null; finishStep(); } else { G.wrong = i; render(); } }); if (G.done) { b.disabled = true; if (i === s.right) b.classList.add('good'); } else if (G.wrong === i) b.classList.add('bad'); return b; }))); if (G.wrong !== null && !G.done) out.push(el('p', { className: 'verdict bad' }, el('b', {}, t('lookAgain')))); if (G.done) { const n = btn(t('next') + ' ›', next); out.push(el('div', { className: 'verdict good' }, el('b', {}, t('right'))), why, el('div', { className: 'row gap' }, n)); } return out; }
+  const big = !G.done && bigHands(s); if (big && s.type) out.push(big);
   out.push(why); if (G.done) { out.push(el('div', { className: 'verdict good' }, el('b', {}, t('doneStep')))); return out; }
+  if (big && !s.type) out.push(big);
   const row = []; if (!s.ok) row.push(btn(t('gotIt') + ' ›', next, true)); else if (s.does || s.fly) row.push(btn(t('doIt'), () => { G.auto = 1; if (frozen) frozen = false; }, !!G.auto)); row.push(btn(t('showMe'), show)); out.push(el('div', { className: 'row gap' }, row));
   if (s.wait && !s.slow) out.push(el('div', { className: 'row gap' }, el('span', { className: 'hint' }, t('faster')), rates())); if (c.pad) out.push(el('div', { style: 'margin-top:18px' }, padBox(false))); if (s.brake) out.push(el('div', { className: 'row gap' }, brakeBtn())); return out;
 }
@@ -178,4 +196,4 @@ function all() { tabs(); drawAreas(); render(); }
 S.set(store.get('sound') !== 'off'); for (const k of ['pointerdown', 'keydown']) addEventListener(k, S.wake, true); document.addEventListener('visibilitychange', () => S.rest(document.hidden));
 drawAreas(); all(); look('whole'); place(); requestAnimationFrame(frame);
 if (WORDS[ask0.get('read')]) choose(ask0.get('read')); if (ask0.get('read')) history.replaceState(null, '', '?plane=' + PLANE);
-window.cockpit = { S, PLANE, solo: id => { go('test'); startSolo(TASKS.find(k => k.id === id)); }, get run() { return solo; }, chapters: CHAPTERS, open: id => openChapter(CHAPTERS.find(c => c.id === id)), get guide() { return G; }, press, reach, CONTROLS, set rate(v) { rate = v; }, get a() { return a; }, ui, scene: setScene, choose, go, quiz: startQuiz, get q() { return quiz; }, look, set frozen(v) { frozen = v; }, cam };
+window.cockpit = { S, PLANE, solo: id => { go('test'); startSolo(TASKS.find(k => k.id === id)); }, get run() { return solo; }, chapters: CHAPTERS, open: id => openChapter(CHAPTERS.find(c => c.id === id)), get guide() { return G; }, jump: i => { G.i = i - 1; next(); }, press, reach, CONTROLS, set rate(v) { rate = v; }, get a() { return a; }, ui, scene: setScene, choose, go, quiz: startQuiz, get q() { return quiz; }, look, set frozen(v) { frozen = v; }, cam };
