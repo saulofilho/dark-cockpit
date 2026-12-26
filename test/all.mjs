@@ -1,3 +1,3 @@
 // All the aeroplanes at the same time.
 import { spawn } from 'child_process';
-const codes = await Promise.all(['run', 'b738', 'e190'].map(f => new Promise(r => spawn(process.execPath, [new URL(f + '.mjs', import.meta.url).pathname], { stdio: 'inherit' }).on('close', r)))); process.exit(codes.some(Boolean) ? 1 : 0);
+const codes = await Promise.all(['run', 'b738', 'e190', 'f14'].map(f => new Promise(r => spawn(process.execPath, [new URL(f + '.mjs', import.meta.url).pathname], { stdio: 'inherit' }).on('close', r)))); process.exit(codes.some(Boolean) ? 1 : 0);

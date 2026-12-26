@@ -2,11 +2,13 @@
 
 ![The A320 panel in pixel art, on final approach](media/card.png)
 
-Working airliner cockpits in pixel art, made for learning: the **Airbus A320**,
-the **Boeing 737-800** and the **Embraer E190**. A guide shows you one control at a time and waits
+Working cockpits in pixel art, made for learning: the **Airbus A320**,
+the **Boeing 737-800**, the **Embraer E190** and, first of the military ones, the
+front seat of an **F-14A Tomcat**. A guide shows you one control at a time and waits
 while you use it. In the browser, in English and Portuguese.
 
-All three are complete: from a dark, parked aeroplane to a landing and back to dark.
+The three airliners are complete: from a dark, parked aeroplane to a landing and back to dark. The Tomcat starts on the catapult and
+ends on the ship.
 
 The name is an Airbus idea: when all is normal, the lights are out. If something
 is lit, it wants you to look. That is the first thing to learn here.
@@ -15,17 +17,18 @@ is lit, it wants you to look. That is the first thing to learn here.
 
 ## What you can do
 
-- **Guide**: twelve chapters on the A320 and the 737, thirteen on the E190. Each step marks a control in yellow, says what to
+- **Guide**: twelve chapters on the A320 and the 737, thirteen on the E190, seven on the F-14. Each step marks a control in yellow, says what to
   do and why, waits for you, and checks the aeroplane itself. "Do it for me"
   shows the move when you are stuck.
 - **Read**: click anything. You get what it is, how to read it, and a sentence
   about what it shows right now. Most entries also name the same thing in the
-  other two aeroplanes, with a button that takes you there.
+  other aeroplanes, with a button that takes you there.
 - **Fly**: twelve situations on the A320, thirteen on the 737 and on the E190,
+  ten on the F-14,
   with no teacher, from cold and dark to an engine fire. Click any control on the panel to use it.
 - **Test**: ten questions a round, on the front panel, the ceiling and the flight computer.
   Find the switch, read the page, spot the one light or knob that is out of place.
-- **Without help** (in Test): eight real jobs on each aeroplane, from waking the aeroplane to an
+- **Without help** (in Test): eight real jobs on each airliner, from waking the aeroplane to an
   engine fire. You get a list of what must be true, in any order that works, and
   nothing is marked. Finish with no hints to earn the tick.
 
@@ -107,6 +110,27 @@ start and wake the spare pumps. You look for the one thing that is out of line.
 
 ![The E190 overhead panel, every knob at twelve o'clock](media/overhead-190.png)
 
+### The F-14A Tomcat
+
+![The F-14A front seat, a few seconds from the ship](media/panel-f14.png)
+
+No colour screens and no route to follow. You read needles by their angle, two
+green tubes and a sheet of glass with light on it. The wings move by themselves
+with the Mach number. And you land by the angle of the wing, not by the speed: 15
+units, whatever the weight.
+
+| Chapter | You learn to |
+| --- | --- |
+| First look | read drums and needles, tell the screens where to lead you, find the ship |
+| Wings that move | light the afterburner, pass Mach 1, watch the wings fold and come back |
+| On speed, by hand | trim for 15 units, use power for height, automatic throttle, direct lift |
+| The catapult | flaps, kneel, brake off, MIL, salute |
+| A landing on the ship, by hand | keep the ball in the middle to the deck, then MIL at once |
+| The ship lands you | let the computer on the ship fly the approach |
+| Engine fire | throttle, handle, button, on the side of the light |
+
+Every lesson that has a cousin in an airliner points to it.
+
 ### Hands
 
 Buttons and switches act on a click. Knobs and levers open a small menu: turn,
@@ -129,7 +153,9 @@ Sound button turns it all off.
 The 737 has its own set: bell for fire, clacker for overspeed, stick shaker, a
 horn for gear and configuration, a siren when the autopilot lets go. The E190
 mostly talks: HIGH SPEED, LANDING GEAR, AUTOPILOT, THROTTLE, NO TAKEOFF. It
-borrows the 737's bell for fire.
+borrows the 737's bell for fire. On the F-14 an officer on the ship talks to you
+(CALL THE BALL, POWER, WAVE OFF), the pedals shake above 21 units, and a fire
+makes no sound at all.
 
 The sounds follow the logic of the real ones, but they are not recordings, and
 their pitch and rhythm were not checked against an aeroplane. On an A320,
@@ -150,14 +176,16 @@ rounds of questions, the whole guide twice through the same controls you click,
 and every job without help, which must be possible and must not finish itself.
 The 737 gets the same treatment: 24 automatic landings, its electricity, air,
 hydraulics and flight computer, controls, words, questions, guide, jobs and sounds.
-So does the E190, with 24 landings of its own.
+So does the E190, with 24 landings of its own. The F-14 is launched, flown past
+Mach 1 and landed on the ship 27 times by its autopilot, in nine winds and from
+three positions; it also has to miss the wires and fly again.
 
 `node tools/media.mjs` redraws the pictures above (needs ffmpeg).
 
 ## How true is it?
 
 **For study only. It is not flight training, and it is not made by or connected
-to Airbus, Boeing or Embraer. No pilot has reviewed it.**
+to Airbus, Boeing, Embraer, Grumman or the US Navy. No pilot has reviewed it.**
 
 Layout, colours and limits follow the sources below. The aeroplane is a
 simplified model of an A320 with CFM56 engines at about 64 tonnes: speeds, fuel
@@ -204,6 +232,16 @@ cutout, RAT, roll and yaw trim, CRS, SRC and the buttons beside BARO SET are
 only drawn. VNAV climbs and descends at one set speed, and its descent is a
 plain 2.8° path. The engine failure always takes engine 1.
 
+On the F-14: the ship stands still on a flat sea, and its landing deck is drawn
+straight ahead instead of angled. The ball is drawn much larger than life. There
+is one catapult and no wait after the salute. The aeroplane is empty: the weapon
+switches move and nothing can fire. No radar, no back seat, no start or shutdown,
+no engine stalls, no manoeuvre flaps, no rudder. The small Mach window and the
+grey HUD glass are helps of this simulator. Both throttles move together, except
+for OFF. The autopilot has no VEC/PCD. Radios, radar warning, fuel panel (except
+QTY SEL), generators, air source, hydraulic pump, lights, tests and the canopy are
+only drawn.
+
 The checklists are a teaching version, shorter than an airline's.
 
 ## Sources
@@ -242,6 +280,12 @@ The checklists are a teaching version, shorter than an airline's.
   (GFDL 1.2), Cockpits of Embraer 175 (CC BY-SA 2.0), Cockpit of LOT Embraer
   ERJ-175LR SP-LIN (CC BY-SA 3.0).
 
+- [Heatblur F-14 manual](https://f14.manuals.heatblur.se/): where each instrument
+  and control of the front seat is and what it does, the angle of attack marks,
+  the wing sweep program, the display modes, the autopilot, the automatic
+  throttle and the landing on the ship. It describes a simulator. The main source
+  for the F-14; none of its pictures are included here.
+
 On the A320, engine limits, the 1+F and 2 flap speeds, the size of the map sector in ARC and
 the speed formulas come from general knowledge of the type, not from the pages
 above. On the 737, the same is true of the flap speeds on the plate, the reference
@@ -252,11 +296,15 @@ stall, reference and takeoff speeds, the thrust limits below 100% N1, the autobr
 settings, the spoken warnings, most message texts, the fire bell, the pages of the
 MCDU, the layout of the STATUS, FLT CTL, ELEC and HYD pages, and **the place of
 each panel and control on the ceiling**: what they do has a source, where they
-sit does not. Check them against a manual before relying
+sit does not. On the F-14 it is true of the thrust, drag and lift numbers, the
+weights, the formula from units to degrees, the start of the red marks, the words
+of the officer on the ship and when they come, and the limits for coupling to the
+ship. Check them against a manual before relying
 on them.
 
 ## Next
 
-Military aircraft.
+The Tomcat from cold to dark, and other military aircraft: the A-29 Super Tucano,
+and the F-5 or the Mirage III.
 
 Pixel fonts: Precinct and Marquee, SIL Open Font License (`fonts/OFL.txt`).

@@ -2,10 +2,10 @@
 import { W, H, px } from './gfx.js';
 import * as S from './sound.js';
 // one aircraft for each visit: the address says which, and the last one is remembered
-const ask0 = new URLSearchParams(location.search), PLANES = [['a320', 'A320'], ['b738', '737-800'], ['e190', 'E190']], memo = (() => { try { return localStorage.getItem('darkcockpit.plane'); } catch { return null; } })();
-const PLANE = [ask0.get('plane'), memo].find(k => PLANES.some(p => p[0] === k)) || 'a320', kit = (await (PLANE === 'b738' ? import('./b738/kit.js') : PLANE === 'e190' ? import('./e190/kit.js') : import('./a320.js'))).default;
+const ask0 = new URLSearchParams(location.search), PLANES = [['a320', 'A320'], ['b738', '737-800'], ['e190', 'E190'], ['f14', 'F-14A']], memo = (() => { try { return localStorage.getItem('darkcockpit.plane'); } catch { return null; } })();
+const PLANE = [ask0.get('plane'), memo].find(k => PLANES.some(p => p[0] === k)) || 'a320', kit = (await (PLANE === 'b738' ? import('./b738/kit.js') : PLANE === 'e190' ? import('./e190/kit.js') : PLANE === 'f14' ? import('./f14/kit.js') : import('./a320.js'))).default;
 // the same instrument in the other aircraft: every one of them points at the A320's name for it
-const OTHERS = await Promise.all(PLANES.filter(([k]) => k !== PLANE && k !== 'a320').map(async ([k, n]) => [k, n, (await (k === 'b738' ? import('./b738/words.js') : import('./e190/words.js'))).WORDS]));
+const OTHERS = await Promise.all(PLANES.filter(([k]) => k !== PLANE && k !== 'a320').map(async ([k, n]) => [k, n, (await (k === 'b738' ? import('./b738/words.js') : k === 'f14' ? import('./f14/words.js') : import('./e190/words.js'))).WORDS]));
 const { P, N, RANGES, WORDS, GROUPS, UI, SCENE_NAMES, COLOURS, round, TASKS, KEYS, key } = kit, { CONTROLS, ONE, PICKS, MOVES, reach, forLesson } = kit.H, { CHAPTERS, assist, begin, spotsOf } = kit.G, { newRun, judge } = await import('./solo.js');
 S.use(kit.ears);
 const own = k => PLANE !== 'a320' && ['best', 'done', 'solo'].includes(k) ? PLANE + '.' + k : k;
@@ -22,7 +22,7 @@ const cam = { x: 0, y: 0, k: 1, tx: 0, ty: 0, tk: 1, area: 'whole' }, calm = mat
 const fitTo = ([x, y, w, h], pad = 14) => { const r = stage.getBoundingClientRect(), top = $('#areas').offsetHeight + 12, k = Math.min((r.width - pad * 2) / w, (r.height - pad - top) / h, 5); cam.tk = k; cam.tx = r.width / 2 - (x + w / 2) * k; cam.ty = (r.height + top - pad) / 2 - (y + h / 2) * k; if (!N.AREAS.overhead) cam.ty = Math.min(cam.ty, top + Math.max(0, (r.height - top - H * k) / 2)); if (calm.matches || !cam.ready) { cam.x = cam.tx; cam.y = cam.ty; cam.k = cam.tk; cam.ready = true; } };
 const look = area => { cam.area = area; fitTo(N.AREAS[area]); drawAreas(); };
 const spot = id => id === 'overhead' ? N.AREAS.overhead : ONE[id]?.b || N.boxOf(id), inside = (b, q, m = 20) => b[0] >= q[0] - m && b[1] >= q[1] - m && b[0] + b[2] <= q[0] + q[2] + m && b[1] + b[3] <= q[1] + q[3] + m;
-const homeOf = bs => ['mcdu', 'captain', 'centre', 'shield', 'pedestal', 'front', 'overhead'].find(k => N.AREAS[k] && bs.every(b => inside(b, N.AREAS[k], k === 'mcdu' ? 8 : 20))) || 'whole', home = id => homeOf([spot(id)]);
+const homeOf = bs => ['mcdu', 'captain', 'centre', 'shield', 'pedestal', 'rpanel', 'lconsole', 'rconsole', 'front', 'overhead'].find(k => N.AREAS[k] && bs.every(b => inside(b, N.AREAS[k], k === 'mcdu' ? 8 : 20))) || 'whole', home = id => homeOf([spot(id)]);
 function drawAreas() { $('#areas').replaceChildren(...Object.keys(N.AREAS).map(k => btn(t(k), () => look(k), cam.area === k))); }
 function place() { cv.style.transform = `translate(${cam.x}px,${cam.y - N.OH * cam.k}px) scale(${cam.k})`; placePop(); const q = cam.k * devicePixelRatio, soft = q < 1.9 && Math.abs(q - 1) > .02 ? 'auto' : 'pixelated'; if (cv.style.imageRendering !== soft) cv.style.imageRendering = soft; }
 new ResizeObserver(() => { cam.ready = false; cam.area ? fitTo(N.AREAS[cam.area]) : cam.ready = true; place(); }).observe(stage);
@@ -109,7 +109,7 @@ function next() {
 // a corner of the ceiling, close enough to read the labels
 function zoomIn(b) { const O = N.AREAS.overhead, x0 = Math.min(...b.map(q => q[0])), y0 = Math.min(...b.map(q => q[1])), x1 = Math.max(...b.map(q => q[0] + q[2])), y1 = Math.max(...b.map(q => q[1] + q[3])), w = Math.max(400, x1 - x0 + 60), h = Math.max(260, y1 - y0 + 60), x = Math.max(O[0], Math.min(O[0] + O[2] - w, (x0 + x1 - w) / 2)), y = Math.max(O[1], Math.min(O[1] + O[3] - h, (y0 + y1 - h) / 2)); cam.area = 'overhead'; fitTo([x, y, w, h], 4); drawAreas(); }
 const focusOn = b => { const h = homeOf(b); h === 'overhead' ? zoomIn(b) : look(h); };
-function show() { const s = step(), b = spotsOf(s).map(spot), h = homeOf(b); ui.marks = b; if (h === 'overhead' && s.spot !== 'overhead') return zoomIn(b); look(s.area || (['taxi', 'takeoff', 'land'].includes(G.c.id) || G.c.pad ? { captain: 'front', centre: 'front', shield: 'front', pedestal: 'whole' }[h] || h : h)); }
+function show() { const s = step(), b = spotsOf(s).map(spot), h = homeOf(b); ui.marks = b; if (h === 'overhead' && s.spot !== 'overhead') return zoomIn(b); look(s.area || (['taxi', 'takeoff', 'land'].includes(G.c.id) || G.c.pad ? { captain: 'front', centre: 'front', shield: 'front', rpanel: 'front', pedestal: 'whole' }[h] || h : h)); }
 function finishStep() { if (G.done) return; G.done = performance.now(); ui.good = true; stick(0, 0); a.brakePedal = 0; rate = 1; render(); }
 // called for every tick of the aeroplane, so that fast time stops at the right moment
 function watch(dt) { const s = step(); if (!s || G.done) return; if (G.auto) { assist(a, ui, s, G.auto === 1); G.auto = 2; } if (s.ready && G.waiting !== !s.ready(a)) { G.waiting = !s.ready(a); render(); } if (!s.ok) return; if (s.ok(a, ui)) { G.held += dt; if (G.held >= (s.hold || .25)) finishStep(); } else G.held = 0; }
