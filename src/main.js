@@ -2,9 +2,10 @@
 import { W, H, px } from './gfx.js';
 import * as S from './sound.js';
 // one aircraft for each visit: the address says which, and the last one is remembered
-const ask0 = new URLSearchParams(location.search), PLANES = [['a320', 'A320'], ['b738', '737-800']], memo = (() => { try { return localStorage.getItem('darkcockpit.plane'); } catch { return null; } })();
-const PLANE = [ask0.get('plane'), memo].find(k => PLANES.some(p => p[0] === k)) || 'a320', kit = (await (PLANE === 'b738' ? import('./b738/kit.js') : import('./a320.js'))).default;
-const TWINS = PLANE === 'a320' ? (await import('./b738/words.js')).WORDS : null;
+const ask0 = new URLSearchParams(location.search), PLANES = [['a320', 'A320'], ['b738', '737-800'], ['e190', 'E190']], memo = (() => { try { return localStorage.getItem('darkcockpit.plane'); } catch { return null; } })();
+const PLANE = [ask0.get('plane'), memo].find(k => PLANES.some(p => p[0] === k)) || 'a320', kit = (await (PLANE === 'b738' ? import('./b738/kit.js') : PLANE === 'e190' ? import('./e190/kit.js') : import('./a320.js'))).default;
+// the same instrument in the other aircraft: every one of them points at the A320's name for it
+const OTHERS = await Promise.all(PLANES.filter(([k]) => k !== PLANE && k !== 'a320').map(async ([k, n]) => [k, n, (await (k === 'b738' ? import('./b738/words.js') : import('./e190/words.js'))).WORDS]));
 const { P, N, RANGES, WORDS, GROUPS, UI, SCENE_NAMES, COLOURS, round, TASKS, KEYS, key } = kit, { CONTROLS, ONE, PICKS, MOVES, reach, forLesson } = kit.H, { CHAPTERS, assist, begin, spotsOf } = kit.G, { newRun, judge } = await import('./solo.js');
 S.use(kit.ears);
 const own = k => PLANE !== 'a320' && ['best', 'done', 'solo'].includes(k) ? PLANE + '.' + k : k;
@@ -73,11 +74,14 @@ function render() { lights = []; vals = []; nowBox = null; side.replaceChildren(
 const rates = () => [1, 4, 8, 16].map(n => mirror('×' + n, () => { rate = n; }, () => rate === n));
 // the same instrument in the other aircraft
 const fly2 = (plane, read) => { store.set('plane', plane); location.search = '?plane=' + plane + (read ? '&read=' + read : ''); };
-function twin(id) { if (!TWINS) { const q = WORDS[id].twin; return q && { to: 'a320', plane: 'A320', id: q[0], text: q[1][L] }; } const k = Object.keys(TWINS).find(k => TWINS[k].twin?.[0] === id), w = TWINS[k]; return w && { to: 'b738', plane: '737-800', id: k, text: `${w.name[L]}. ${w.what[L]}` }; }
+function twins(id) {
+  const q = PLANE === 'a320' ? null : WORDS[id].twin, base = PLANE === 'a320' ? id : q?.[0], out = q ? [{ to: 'a320', plane: 'A320', id: base, text: q[1][L] }] : []; if (!base) return out;
+  for (const [k, n, words] of OTHERS) { const m = words[id]?.twin?.[0] === base ? id : Object.keys(words).find(w => words[w].twin?.[0] === base); if (m) out.push({ to: k, plane: n, id: m, text: `${words[m].name[L]}. ${words[m].what[L]}` }); } return out;
+}
 function readView() {
   const id = ui.sel; if (!id) return [el('p', {}, t('intro')), el('h3', {}, t('colours')), el('div', { className: 'cols' }, COLOURS.flatMap(([c, s]) => { const i = el('i'); i.style.background = { green: '#40e848', cyan: '#38d0f8', blue: '#50b0ff', mag: '#f868f0', white: '#ecece8', yel: '#ffe830', amber: '#ffa020', red: '#ff3828' }[c]; return [i, el('span', {}, s[L])]; })), GROUPS.map(([, n, ids]) => [el('h3', {}, n[L]), el('div', { className: 'list' }, ids.map(i => btn(WORDS[i].name[L], () => choose(i))))]).flat(), el('p', { className: 'hint legal' }, t('legal'))];
   const w = WORDS[id], i = ORDER.indexOf(id), out = [el('div', { className: 'row' }, btn('‹ ' + t('back'), () => { ui.sel = null; render(); }), btn(t('next') + ' ›', () => choose(ORDER[(i + 1) % ORDER.length]))), el('h2', { style: 'margin-top:18px' }, w.name[L]), el('p', {}, w.what[L])]; if (w.now) { nowBox = el('p', { className: 'now' }); out.push(el('h3', {}, t('now')), nowBox); }
-  out.push(el('h3', {}, t('how')), el('ul', { className: 'how' }, w.read[L].map(s => el('li', {}, s)))); const b = tries(id); if (b.length) out.push(el('h3', {}, t('use')), el('div', { className: 'row' }, b)); const tw = twin(id); if (tw) out.push(el('h3', {}, `${t('other')} ${tw.plane}`), el('p', {}, tw.text), el('div', { className: 'row gap' }, btn(t('goSee') + ' ›', () => fly2(tw.to, tw.id)))); if (w.see) out.push(el('h3', {}, t('see')), el('div', { className: 'row' }, btn(SCENE_NAMES[w.see][0][L], () => setScene(w.see)))); return out;
+  out.push(el('h3', {}, t('how')), el('ul', { className: 'how' }, w.read[L].map(s => el('li', {}, s)))); const b = tries(id); if (b.length) out.push(el('h3', {}, t('use')), el('div', { className: 'row' }, b)); for (const tw of twins(id)) out.push(el('h3', {}, `${t('other')} ${tw.plane}`), el('p', {}, tw.text), el('div', { className: 'row gap' }, btn(t('goSee') + ' ›', () => fly2(tw.to, tw.id)))); if (w.see) out.push(el('h3', {}, t('see')), el('div', { className: 'row' }, btn(SCENE_NAMES[w.see][0][L], () => setScene(w.see)))); return out;
 }
 let pad = null;
 function stick(x, y) { a.stick.x = x; a.stick.y = y; if (pad) { pad.style.left = 50 + x * 40 + '%'; pad.style.top = 50 + y * 40 + '%'; } }

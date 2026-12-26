@@ -2,11 +2,12 @@
 
 ![The A320 panel in pixel art, on final approach](media/card.png)
 
-Working airliner cockpits in pixel art, made for learning: the **Airbus A320**
-and the **Boeing 737-800**. A guide shows you one control at a time and waits
+Working airliner cockpits in pixel art, made for learning: the **Airbus A320**,
+the **Boeing 737-800** and the **Embraer E190**. A guide shows you one control at a time and waits
 while you use it. In the browser, in English and Portuguese.
 
-Both are complete: from a dark, parked aeroplane to a landing and back to dark.
+The Airbus and the Boeing are complete: from a dark, parked aeroplane to a landing
+and back to dark. The Embraer has its front panel and pedestal; its ceiling comes next.
 
 The name is an Airbus idea: when all is normal, the lights are out. If something
 is lit, it wants you to look. That is the first thing to learn here.
@@ -15,17 +16,17 @@ is lit, it wants you to look. That is the first thing to learn here.
 
 ## What you can do
 
-- **Guide**: twelve chapters on each aeroplane. Each step marks a control in yellow, says what to
+- **Guide**: twelve chapters on the A320 and the 737, five on the E190. Each step marks a control in yellow, says what to
   do and why, waits for you, and checks the aeroplane itself. "Do it for me"
   shows the move when you are stuck.
 - **Read**: click anything. You get what it is, how to read it, and a sentence
   about what it shows right now. Most entries also name the same thing in the
-  other aeroplane, with a button that takes you there.
-- **Fly**: twelve situations on the A320, thirteen on the 737,
+  other two aeroplanes, with a button that takes you there.
+- **Fly**: twelve situations on the A320, thirteen on the 737, ten on the E190,
   with no teacher, from cold and dark to an engine fire. Click any control on the panel to use it.
 - **Test**: ten questions a round, on the front panel, the ceiling and the flight computer.
   Find the switch, read the page, spot the one light that should not be on.
-- **Without help** (in Test): eight real jobs on each aeroplane, from waking the aeroplane to an
+- **Without help** (in Test): eight real jobs on the A320 and the 737, from waking the aeroplane to an
   engine fire. You get a list of what must be true, in any order that works, and
   nothing is marked. Finish with no hints to earn the tick.
 
@@ -75,6 +76,24 @@ column only shakes. A warning tells you where to look, not what to do.
 
 ![The 737 overhead panel, dark but for the green window heat](media/overhead-737.png)
 
+### The Embraer E190
+
+![The E190 panel on final approach](media/panel-190.png)
+
+Between the other two. The thrust levers move by themselves, as on a Boeing.
+Near a stall the column shakes, and then the computer takes strength from your
+pull, half way to an Airbus. The guidance panel has no windows: every number you
+choose appears on the flight display, and its colour says who chose it. Magenta
+is the flight computer, green is the panel or a beam, cyan is you.
+
+| Chapter | You learn to |
+| --- | --- |
+| First look | tell who is in command by the colour, change level with FLCH |
+| By hand | fly the green flight path ring, trim, and meet the stall protection |
+| Takeoff | wake the autothrottle with your hand, rotate at 132 kt, clean up |
+| Automatic landing | one autopilot, flaps 5, and AUTOLAND 1 on the strip |
+| An engine stops | read the message list, find the cause, shut down the right one |
+
 ### Hands
 
 Buttons and switches act on a click. Knobs and levers open a small menu: turn,
@@ -95,7 +114,8 @@ your system; if there is none, you hear two short pips and read the caption. The
 Sound button turns it all off.
 
 The 737 has its own set: bell for fire, clacker for overspeed, stick shaker, a
-horn for gear and configuration, a siren when the autopilot lets go.
+horn for gear and configuration, a siren when the autopilot lets go. The E190
+mostly talks: HIGH SPEED, LANDING GEAR, AUTOPILOT, THROTTLE, NO TAKEOFF.
 
 The sounds follow the logic of the real ones, but they are not recordings, and
 their pitch and rhythm were not checked against an aeroplane. On an A320,
@@ -116,13 +136,14 @@ rounds of questions, the whole guide twice through the same controls you click,
 and every job without help, which must be possible and must not finish itself.
 The 737 gets the same treatment: 24 automatic landings, its electricity, air,
 hydraulics and flight computer, controls, words, questions, guide, jobs and sounds.
+So does the E190, with 24 landings of its own, for what it has so far.
 
 `node tools/media.mjs` redraws the pictures above (needs ffmpeg).
 
 ## How true is it?
 
 **For study only. It is not flight training, and it is not made by or connected
-to Airbus or Boeing. No pilot has reviewed it.**
+to Airbus, Boeing or Embraer. No pilot has reviewed it.**
 
 Layout, colours and limits follow the sources below. The aeroplane is a
 simplified model of an A320 with CFM56 engines at about 64 tonnes: speeds, fuel
@@ -156,6 +177,13 @@ control switches are only drawn. CWS, the trim cutout, VOR mode and the lights
 test too. Minimums are fixed at 200 ft. One extinguisher bottle always puts the
 fire out. Both thrust levers move together.
 
+On the E190: no overhead panel yet, so no cold start, no fire handles and no
+flights without help. The MCDUs only show; you cannot type. The route is the same
+circuit. Ignition, flight control modes, stall warning cutout, RAT, roll and yaw
+trim, CRS, SRC and the buttons beside BARO SET are only drawn. The electrics and
+hydraulics on STATUS are fixed values. VNAV climbs and descends at one set speed,
+and its descent is a plain 2.8° path. The engine failure always takes engine 1.
+
 The checklists are a teaching version, shorter than an airline's.
 
 ## Sources
@@ -183,16 +211,29 @@ The checklists are a teaching version, shorter than an airline's.
   deck, Beltyukov (CC BY-SA 3.0), Primary Flight Display of Boeing 737-800
   aircraft (public domain).
 
+- [Embraer 190 summary](https://www.flite.ch/emb/Summary_E190.pdf), Christoph
+  Regli: speeds, flap positions, engine limits, autoflight modes and colours,
+  automatic landing, messages. The main source for the E190.
+- [EASA type certificate data sheet](https://www.easa.europa.eu/en/downloads/7382/en)
+  for the ERJ 170/190 family.
+- Photographs of the same family from Wikimedia Commons, not included here:
+  [ERJ-170 flight deck](https://commons.wikimedia.org/wiki/File:ERJ-170_flight_deck.jpg)
+  (GFDL 1.2), Cockpits of Embraer 175 (CC BY-SA 2.0), Cockpit of LOT Embraer
+  ERJ-175LR SP-LIN (CC BY-SA 3.0).
+
 On the A320, engine limits, the 1+F and 2 flap speeds, the size of the map sector in ARC and
 the speed formulas come from general knowledge of the type, not from the pages
 above. On the 737, the same is true of the flap speeds on the plate, the reference
 and flap manoeuvring speeds, the 84-knot throttle hold, the 104% N1 limit, and
 much of the mode logic and callouts, as are the pages of the CDU, its takeoff
-numbers, and the duct pressures and start timings. Check them against a manual before relying
+numbers, and the duct pressures and start timings. On the E190 it is true of the
+stall, reference and takeoff speeds, the thrust limits below 100% N1, the autobrake
+settings, the spoken warnings, most message texts and the layout of the STATUS and
+FLT CTL pages. Check them against a manual before relying
 on them.
 
 ## Next
 
-The Embraer E190, then military aircraft.
+The E190's overhead panel and its flight from dark to dark, then military aircraft.
 
 Pixel fonts: Precinct and Marquee, SIL Open Font License (`fonts/OFL.txt`).
