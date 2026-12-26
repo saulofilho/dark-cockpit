@@ -329,6 +329,10 @@ And a simulated person flies every lesson that needs a hand, on all eight cockpi
 second late, with arrow keys or a thumb on the pad, never exact, eight times each. That is why a
 held key starts soft and grows, and why the pad is finer near its middle.
 
+`tools/listen.js` records the engines and warnings without a loudspeaker and checks that each one
+stands out from the engine in the situation where it plays (the line to run is at its top; it needs a
+browser). The voice belongs to your system and is not measured.
+
 `node tools/media.mjs` redraws the pictures above (needs ffmpeg).
 
 ## How true is it?

@@ -1,0 +1,20 @@
+// Records every engine and warning without a loudspeaker and measures them. In the page's console: (await import('/tools/listen.js')).report()
+import * as S from '../src/sound.js';
+const RATE = 32000, ALL = ['a320', 'b738', 'e190', 'f14', 'rio', 'a29', 'f5', 'm3'], db = v => 10 * Math.log10(v + 1e-14);
+const record = async (sec, f) => { const c = new OfflineAudioContext(1, RATE * sec, RATE), n = S.build(c); await f(c, n); return (await c.startRendering()).getChannelData(0); };
+// loudness of each third of an octave, 100 Hz to 10 kHz, weighted like an ear, over the loudest moments
+const N = 4096, EDGES = [...Array(21)].map((_, i) => 100 * 2 ** (i / 3 - 1 / 6)), ear = f => { const q = f * f; return 12194 ** 2 * q * q / ((q + 20.6 ** 2) * Math.sqrt((q + 107.7 ** 2) * (q + 737.9 ** 2)) * (q + 12194 ** 2)) * 1.259; };
+function fft(re, im) { const n = re.length; for (let i = 1, j = 0; i < n; i++) { let b = n >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j) { [re[i], re[j]] = [re[j], re[i]]; } } for (let l = 2; l <= n; l <<= 1) { const w = -2 * Math.PI / l; for (let i = 0; i < n; i += l) for (let k = 0; k < l / 2; k++) { const c = Math.cos(w * k), s = Math.sin(w * k), p = i + k, q = p + l / 2, x = re[q] * c - im[q] * s, y = re[q] * s + im[q] * c; re[q] = re[p] - x; im[q] = im[p] - y; re[p] += x; im[p] += y; } } }
+export function bands(d, from = 0) { const all = []; for (let o = from; o + N <= d.length; o += N / 2) { const re = new Float64Array(N), im = new Float64Array(N); for (let i = 0; i < N; i++) re[i] = d[o + i] * (.5 - .5 * Math.cos(2 * Math.PI * i / N)); fft(re, im); const b = Array(20).fill(0); for (let k = 1; k < N / 2; k++) { const f = k * RATE / N, i = EDGES.findIndex((e, j) => f >= e && f < EDGES[j + 1]); if (i >= 0) b[i] += (re[k] ** 2 + im[k] ** 2) * ear(f) ** 2 / N ** 2 * 5; } all.push(b); } all.sort((p, q) => sum(q) - sum(p)); const top = all.slice(0, Math.max(1, all.length >> 2)); return top[0].map((_, i) => top.reduce((s, b) => s + b[i], 0) / top.length); }
+// a warning has to be heard where it is needed, not over the loudest engine of all
+const WHEN = { shaker: 'slow', clacker: 'fast', thud: 'final', steady: 'approach' };
+const sum = b => b.reduce((s, v) => s + v, 0), peak = d => d.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+const bed = m => record(1.6, (c, n) => { n.bed.gain.value = 1; S.level(m, 0, .001); }), play = f => record(1.4, () => { const A = Object.values(S.ALARM).find(q => q[0] === f); if (A) for (let t = .05; t < 1.2; t += A[1]) S.FX[f](t); else S.FX[f](.05); });
+export async function report() {
+  const out = { beds: {}, sounds: {}, worst: [] }, memo = {}; S.set(true); // the page needs a reload afterwards
+  for (const id of ALL) { const kit = (await import(id === 'a320' ? '../src/a320.js' : `../src/${id}/kit.js`)).default, src = await (await fetch(id === 'a320' ? '/src/ears.js' : `/src/${id}/ears.js`)).text(), used = Object.keys(S.FX).filter(k => k !== 'click' && src.includes(`'${k}'`)); let top = null; const at = {};
+    for (const sc of Object.keys(kit.P.SCENES)) { const a = kit.P.run(kit.P.scene(sc), 2), d = await bed(kit.ears.mix(a)), b = bands(d, 8000), l = db(sum(b)); at[sc] = { l, b, sc }; (out.beds[id] ||= {})[sc] = [Math.round(l), +peak(d).toFixed(2)]; if (!top || l > top.l) top = { l, b, sc, a }; }
+    for (const f of used) { const d = memo[f] ||= await play(f), b = bands(d); out.sounds[f] = [Math.round(db(sum(b))), +peak(d).toFixed(2), Math.round(db(sum(b.slice(5))) - db(sum(b)))]; const q = at[WHEN[f]] || (id === 'f14' && f === 'thud' ? at.groove : id === 'f14' && f === 'shaker' ? at.onspeed : id === 'rio' && f === 'thud' ? at.home : top), over = b.map((v, i) => db(v) - db(q.b[i])), best = Math.round(Math.max(...over)); out.worst.push([best < 10 ? 'WEAK' : 'ok', id, f, 'over ' + q.sc, best, Math.round(db(sum(b)) - q.l)]); }
+    const loud = await record(1.4, (c, n) => { n.bed.gain.value = 1; S.level(kit.ears.mix(top.a), 0, .001); for (const f of used) S.FX[f](.3); }); out.beds[id].everything = +peak(loud).toFixed(2); }
+  return out;
+}

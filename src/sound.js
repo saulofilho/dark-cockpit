@@ -30,8 +30,8 @@ export const FX = {
   chime: at => bell(880, at, 1.1, .3), red: at => bell(1050, at, .32, .3), ding: at => { bell(587, at, 1.2, .14); },
   charge: at => [784, 988, 1175, 988, 1175].forEach((f, i) => horn(f, at + i * .13, .12, .1)), chord: at => [523, 659, 784].forEach(f => horn(f, at, 1.4, .05)),
   // the 737: altitude tone, and one sound for each kind of trouble
-  tone: at => horn(660, at, 1, .05), shaker: at => { burst(at, .05, 260, .8); burst(at, .02, 1400, .2); }, clacker: at => burst(at, .02, 2600, .5), bell: at => bell(1240, at, .16, .22), horn: at => horn(330, at, .22, .09), steady: at => horn(300, at, .26, .08), wailer: at => { for (let i = 0; i < 6; i++) horn(520 + i * 70, at + i * .06, .07, .07); },
-  thud: (at, v = 1) => { burst(at, .35, 160, .9 * v); burst(at + .02, .12, 900, .18 * v); }, click: at => burst(at, .025, 3800, .12),
+  tone: at => horn(660, at, 1, .09), shaker: at => { burst(at, .05, 320, 2); burst(at, .025, 1500, .7); }, clacker: at => { burst(at, .025, 3000, .7); bell(1900, at, .06, .3); }, bell: at => bell(1240, at, .16, .22), horn: at => horn(330, at, .22, .09), steady: at => horn(300, at, .26, .08), wailer: at => { for (let i = 0; i < 6; i++) horn(520 + i * 70, at + i * .06, .07, .07); },
+  thud: (at, v = 1) => { burst(at, .35, 220, 2.6 * v); burst(at + .02, .14, 900, .9 * v); }, click: at => burst(at, .025, 3800, .12),
 };
 export const click = () => { wake(); if (on && ctx?.state === 'running') FX.click(ctx.currentTime); };
 // ---- the voice
@@ -45,7 +45,7 @@ function say(s) {
 }
 let current = null;
 let ducked = 0;
-const ALARM = { red: ['red', .34], shaker: ['shaker', .055], clacker: ['clacker', .1], bell: ['bell', .1], horn: ['horn', .4], steady: ['steady', .24], wailer: ['wailer', .42] };
+export const ALARM = { red: ['red', .34], shaker: ['shaker', .055], clacker: ['clacker', .1], bell: ['bell', .1], horn: ['horn', .4], steady: ['steady', .24], wailer: ['wailer', .42] };
 // called with every picture; `live` is false when the aeroplane is stopped or a test is on
 export function hear(a, live) {
   const now = performance.now() / 1000, { events, alarm } = kit.listen(ears, a, now); if (!ctx || ctx.state !== 'running' || !on) return; const t = ctx.currentTime;
