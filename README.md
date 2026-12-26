@@ -1,6 +1,6 @@
 # LEARN TO FLY
 
-![LEARN TO FLY: a pixelated photo of a pilot with a moustache and a headset, winking in a red-lit cockpit](media/card.png)
+![LEARN TO FLY: a pixelated photo of a pilot with a moustache and a headset, winking in a red-lit cockpit](media/cover.png)
 
 Working cockpits in pixel art, made for learning: the **Airbus A320**,
 the **Boeing 737-800**, the **Embraer E190**, and three military ones: the front seat of an

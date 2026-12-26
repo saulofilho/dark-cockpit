@@ -1,8 +1,8 @@
 // The captain: a photo turned into pixels. Nothing in it is redrawn; only the camera, the cockpit lamps and the title move.
 import { rgb, clip, box, rim, text, px, W } from './gfx.js';
-import { PW, PH, PAL, DOTS } from './photo.js';
+import { PW, PH, DOTS } from './photo.js';
 export const CW = PW, CH = 168, LONG = 3.4;
-const COL = PAL.map(h => rgb(...[0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)))), PIC = Uint32Array.from(DOTS, c => COL[c.charCodeAt(0) - 48]);
+const RAW = atob(DOTS), PIC = Uint32Array.from({ length: PW * PH }, (_, i) => rgb(RAW.charCodeAt(i * 3), RAW.charCodeAt(i * 3 + 1), RAW.charCodeAt(i * 3 + 2)));
 const INK = rgb(12, 7, 10), PAPER = rgb(255, 236, 206), GOLD = rgb(240, 176, 72), lim = v => Math.max(0, Math.min(1, v)), ease = v => { v = lim(v); return v * v * (3 - 2 * v); };
 // where the real lamps are in the picture: x, y, size
 const LAMPS = [[229, 0, 5], [240, 31, 6], [245, 0, 6], [264, 27, 4], [271, 195, 8], [290, 194, 9], [272, 214, 8], [290, 213, 8], [237, 214, 8]];
