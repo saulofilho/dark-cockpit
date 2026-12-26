@@ -2,11 +2,12 @@
 import { spawnSync } from 'node:child_process';
 import * as P from '../src/plane.js';
 import * as N from '../src/panel.js';
-import { px, W, box, text, C } from '../src/gfx.js';
+import { px, W } from '../src/gfx.js';
 const dir = new URL('../media/', import.meta.url).pathname, crop = (x, y, w, h, k = 1) => { const o = new Uint32Array(w * k * h * k); for (let j = 0; j < h * k; j++) for (let i = 0; i < w * k; i++) o[j * w * k + i] = px[(y + (j / k | 0)) * W + x + (i / k | 0)]; return Buffer.from(o.buffer); };
 const ff = (input, size, args, out) => { const r = spawnSync('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', size, '-r', '12', '-i', '-', ...args, dir + out], { input, maxBuffer: 1e9 }); if (r.status) throw new Error(String(r.stderr)); };
 N.paint(); let a = P.run(P.scene('final'), 8); const ui = { mode: 'ARC', range: 20, page: null, now: 0 }; N.draw(a, ui); ff(crop(0, 0, W, 985), `${W}x985`, ['-frames:v', '1'], 'panel.png');
-for (const [dx, dy, c] of [[4, 4, C.black], [0, 0, C.white]]) text('DARK COCKPIT', 680 + dx, 24 + dy, c, 1, 8); ff(crop(80, 0, 1200, 630), '1200x630', ['-frames:v', '1'], 'card.png');
+// the cover, and the captain who says hello
+{ const E = await import('../src/captain.js'), fr = []; E.captain(1.6, { still: true }); ff(crop(0, 0, 300, 158, 4), '1200x632', ['-frames:v', '1', '-vf', 'crop=1200:630:0:0'], 'card.png'); for (let i = 0; i < 40; i++) { E.captain(i / 12, { name: 'BOEING 737-800' }); fr.push(crop(0, 0, 300, 168, 3)); } ff(Buffer.concat(fr), '900x504', ['-vf', 'split[a][b];[a]palettegen=max_colors=64:stats_mode=full[p];[b][p]paletteuse=dither=none:diff_mode=rectangle'], 'captain.gif'); }
 // from interception to the ground, eight times faster than life
 a = P.scene('approach'); const f = []; let t = 0; for (let i = 0; i < 400 && !(a.ground && P.cas(a) < 60); i++) { if (t >= 85 && a.flapLever < 2) P.act(a, 'flaps', 2); if (t >= 115 && !a.gearDown) { P.act(a, 'gear', 1); P.act(a, 'flaps', 3); } if (t >= 135 && a.flapLever < 4) P.act(a, 'flaps', 4); const far = P.ra(a) > 1200 && t > 150 || t < 60; const s = far ? 2.4 : 1.1; P.run(a, s); t += s; ui.now = t; ui.range = 20; N.draw(a, ui); f.push(crop(44, 226, 444, 226, 2)); }
 console.log('frames', f.length); ff(Buffer.concat(f), '888x452', ['-vf', 'split[a][b];[a]palettegen=max_colors=48:stats_mode=full[p];[b][p]paletteuse=dither=none:diff_mode=rectangle'], 'approach.gif');

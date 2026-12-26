@@ -12,7 +12,7 @@ export const FLEET = [
 export const TEXT = {
   enter: ['Open the door', 'Abrir a porta'], hello: ['Welcome aboard', 'Boas-vindas a bordo'],
   what: ['This is a place to learn how to read a cockpit and how to use it. The panels are drawn in pixel art, and they work: switches switch, needles move, engines start.', 'Aqui você aprende a ler uma cabine de avião e a mexer nela. Os painéis são em pixel art e funcionam: as chaves ligam, os ponteiros andam, os motores dão partida.'],
-  name: ['The name is an Airbus idea: when all is well, the lights are out. If something is lit, it wants you to look.', 'O nome é uma ideia da Airbus: se está tudo bem, as luzes ficam apagadas. Se algo acende, é para você olhar.'],
+  name: ['The first thing to learn is an Airbus idea, the dark cockpit: when all is well, the lights are out. If something is lit, it wants you to look.', 'A primeira lição é uma ideia da Airbus, a cabine apagada: se está tudo bem, as luzes ficam apagadas. Se algo acende, é para você olhar.'],
   ways: [[['Guide', 'Guia'], ['One control at a time. It waits while you use it.', 'Um comando por vez. Ele espera você mexer.']], [['Read', 'Ler'], ['Click anything to learn what it is.', 'Clique em qualquer coisa para saber o que é.']], [['Fly', 'Voar'], ['Choose a situation and take the controls.', 'Escolha uma situação e assuma os comandos.']], [['Test', 'Testar'], ['Ten questions, or a real job without help.', 'Dez perguntas, ou uma tarefa de verdade sem ajuda.']]],
   of: ['chapters done', 'capítulos feitos'], legal: ['For study only, not for flight training. Not made by or connected to any manufacturer, airline or air force.', 'Só para estudo, não para treinamento de voo. Sem ligação com fabricantes, companhias aéreas ou forças aéreas.'],
 };

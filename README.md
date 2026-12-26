@@ -1,6 +1,6 @@
-# DARK COCKPIT
+# LEARN TO FLY
 
-![The A320 panel in pixel art, on final approach](media/card.png)
+![LEARN TO FLY: a pixelated photo of a pilot with a moustache and a headset, winking in a red-lit cockpit](media/card.png)
 
 Working cockpits in pixel art, made for learning: the **Airbus A320**,
 the **Boeing 737-800**, the **Embraer E190**, and three military ones: the front seat of an
@@ -9,8 +9,8 @@ while you use it. In the browser, in English and Portuguese.
 
 All six are complete: from a dark, parked aeroplane to a landing and back to dark.
 
-The name is an Airbus idea: when all is normal, the lights are out. If something
-is lit, it wants you to look. That is the first thing to learn here.
+The first thing to learn is an Airbus idea, the dark cockpit: when all is normal,
+the lights are out. If something is lit, it wants you to look.
 
 ![From interception to touchdown on the two main screens, sped up](media/approach.gif)
 
@@ -22,6 +22,11 @@ The page opens on the door of an aeroplane. Click it: the lever lifts, the door
 slides away, and inside you find what this is and the six aeroplanes to choose
 from. The name at the top of the simulator takes you back there. An address with
 `?plane=a320` (or `b738`, `e190`, `f14`, `a29`, `f5`) skips the door.
+
+Choose an aeroplane there, and the captain says hello before you sit down. A click
+or any key skips him, and he stays away if your system asks for less motion.
+
+![Big squares turn into the photo of the pilot, then the name of the aeroplane is written](media/captain.gif)
 
 ## What you can do
 
