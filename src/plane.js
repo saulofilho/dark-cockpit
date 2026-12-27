@@ -98,7 +98,7 @@ export const locDots = a => clamp(ils(a).loc, -2.1, 2.1);
 export const gsDots = a => clamp(ils(a).gs, -2.1, 2.1);
 export const guided = a => a.ap[0] || a.ap[1] || a.fd;
 export const apOn = a => a.ap[0] || a.ap[1];
-export const athrActive = a => a.athr && a.lever > 0 && a.lever <= DETENT.CL + (a.eng.some(e => !e.run) ? 10 : 0);
+export const athrActive = a => a.athr && a.lever > 0 && a.lever <= DETENT.CL + (a.eng.some(e => !e.run) && !a.flexOn ? 10 : 0);
 export function toWp(a) { const w = a.route[a.wp]; if (!w) return null; const dx = w.x - a.x, dy = w.y - a.y, d = Math.hypot(dx, dy), g = groundVel(a); return { id: w.id, nm: d / NM, brg: hdg360(Math.atan2(dx, dy) / RAD), min: g.gs > 30 ? d / NM / g.gs * 60 : 0 }; }
 
 // ---- the flight mode annunciator, as five columns
@@ -184,6 +184,7 @@ export function step(a, dt) {
   if (sys.hyd.some(p => p > 1400)) { a.slat = mv(a.slat, cw.slat, 3); a.flap = mv(a.flap, cw.flap, 2.2); } a.conf = CONF.reduce((b, k, i) => a.slat >= k.slat - .1 && a.flap >= k.flap - .1 ? i : b, 0); a.confWant = want;
   if (sys.hyd[0] > 1400) a.gear = mv(a.gear, a.gearDown ? 1 : 0, 1 / 9);
   // engines
+  if (a.cut && a.ground && V >= a.cut.kt) { a.eng[a.cut.i].fail = true; a.cut = null; }   // the lesson nobody wants: an engine that stops at V1
   a.eng.forEach((e, i) => { if (!e.on || e.fail || sys.firePb[i]) e.run = false; }); const failed = a.eng.some(e => !e.run), D0 = drag(a, q, M, 1), live = a.eng.filter((e, i) => e.run && !a.idle[i]).length;
   if (!a.ground && !a.floor && a.alpha > alphaMax(c, M) - 1.2 && ra(a) > 100) { a.floor = true; a.athr = true; }
   let cmd = leverCmd(a); const lim = a.eng.some(e => !e.run) ? LIMITS.mct : LIMITS.clb;
@@ -299,6 +300,7 @@ export function scene(id, over = {}) {
   if (s.fuel) { a.fuel = s.fuel; a.m = W0 + 1400; a.eng.forEach(e => { e.used = 0; }); } if (s.m) a.m = s.m;
   a.flapLever = s.flap || 0; const i = [0, (s.kt || 0) > 180 ? 1 : 2, 3, 4, 5][a.flapLever]; a.flapWas = i === 1 ? 0 : 2; a.conf = i; a.slat = CONF[i].slat; a.flap = CONF[i].flap; a.gear = a.gearDown = s.gear || 0; a.gearDown = !!s.gear;
   a.fcu.alt = s.fcuAlt; a.fcu.hdg = Math.round(s.fcuHdg ?? a.hdg); a.lever = s.lever ?? DETENT.CL;
+  if (s.cut !== undefined) { a.cut = { i: s.cut, kt: a.perf.v1 }; a.perf.flex = 48; }
   if (s.genFail !== undefined) a.sys.genFail[s.genFail] = true; if (s.fire !== undefined) a.sys.fire[s.fire] = true;
   if (s.cold) { a.alt = FIELD.elev * FT; a.tas = 0; a.ground = true; a.pitch = a.alpha = a.gamma = 0; a.m = 56000 + a.fuel; a.sys = coldDark(); a.fms = emptyFms(); a.route = []; a.crz = 0; a.perf = { v1: null, vr: null, v2: null, flaps: null, flex: null }; a.eng.forEach(e => Object.assign(e, { on: false, run: false, n1: 0, n2: 0, egt: 25, ff: 0, wob: 0 })); a.vert = a.lat = ''; a.athr = false; a.park = true; a.nz = 1; a.wind = { dir: 285, kt: 6 }; step(a, .05); a.t = 0; return a; }
   if (s.ground) { a.alt = FIELD.elev * FT; a.tas = 0; a.ground = true; a.pitch = 0; a.gamma = 0; a.eng.forEach(e => { e.n1 = 20; e.n2 = 60; e.egt = 430; }); a.vert = ''; a.lat = ''; a.athr = false; a.park = false; a.armLat = ''; for (let k = 0; k < 60; k++) step(a, .05); a.t = 0; return a; }

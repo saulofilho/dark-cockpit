@@ -1,7 +1,7 @@
 // The entrance page: a door, then the choice. The address decides: nothing is the door, #inside is the choice, ?plane= is the simulator.
 import { px, W } from './gfx.js';
 import { paint, doorway, side, VW, VH } from './home.js';
-import { FLEET, TEXT } from './fleet.js';
+import { FLEET, EXTRA, TEXT } from './fleet.js';
 import { welcome } from './intro.js';
 const root = document.querySelector('#home'), calm = matchMedia('(prefers-reduced-motion: reduce)'), get = k => { try { return localStorage.getItem('darkcockpit.' + k); } catch { return null; } }, put = (k, v) => { try { localStorage.setItem('darkcockpit.' + k, v); } catch { /* private window */ } };
 const el = (tag, p = {}, ...kids) => { const e = document.createElement(tag); Object.assign(e, p); e.append(...kids.flat().filter(Boolean)); return e; };
@@ -29,9 +29,10 @@ function clunk() {
 }
 
 // ---- behind it
+const thumb = id => { const cv = el('canvas', { width: 300, height: 100 }); cv.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(side(id).buffer), 300, 100), 0, 0); return cv; };
 function insideView() {
   const last = get('plane'), card = ([id, name, line, all]) => { const cv = el('canvas', { width: 300, height: 100 }), n = Math.min(all, new Set((get((id === 'a320' ? '' : id + '.') + 'done') || '').split(',').filter(Boolean)).size); cv.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(side(id).buffer), 300, 100), 0, 0); return el('a', { href: '?plane=' + id, onclick: e => { put('plane', id); if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); welcome(name, L, get('sound') === 'off', () => { location.href = '?plane=' + id; }); } }, cv, el('div', {}, el('b', {}, name), el('span', {}, line[L]), n > 0 && el('i', {}, `${n}/${all} ${TEXT.of[L]}`))); };
-  return el('div', { className: 'cabin' }, bar(), el('div', { className: 'aboard' }, el('h2', {}, TEXT.hello[L]), el('p', {}, TEXT.what[L]), el('p', {}, TEXT.name[L]), el('ul', { className: 'ways' }, TEXT.ways.map(([b, s]) => el('li', {}, el('b', {}, b[L]), s[L]))), el('div', { className: 'begin' }, el('div', {}, el('h3', {}, TEXT.never[L]), el('p', {}, TEXT.course[L])), el('a', { href: '?plane=a29&course=1', onclick: () => put('plane', 'a29') }, TEXT.begin[L] + ' ›')), FLEET.flatMap(f => [el('h3', {}, f.title[L]), el('div', { className: 'fleet' }, f.list.map(card))]), el('p', { className: 'legal' }, TEXT.legal[L])));
+  return el('div', { className: 'cabin' }, bar(), el('div', { className: 'aboard' }, el('h2', {}, TEXT.hello[L]), el('p', {}, TEXT.what[L]), el('p', {}, TEXT.name[L]), el('ul', { className: 'ways' }, TEXT.ways.map(([b, s]) => el('li', {}, el('b', {}, b[L]), s[L]))), el('div', { className: 'begin' }, el('div', {}, el('h3', {}, TEXT.never[L]), el('p', {}, TEXT.course[L])), el('a', { href: '?plane=a29&course=1', onclick: () => put('plane', 'a29') }, TEXT.begin[L] + ' ›')), FLEET.flatMap(f => [el('h3', {}, f.title[L]), el('div', { className: 'fleet' }, f.list.map(card))]), el('h3', {}, EXTRA.title[L]), el('div', { className: 'fleet' }, el('a', { href: 'ufo.html' }, thumb('ufo'), el('div', {}, el('b', {}, EXTRA.name[L]), el('span', {}, EXTRA.line[L])))), el('p', { className: 'legal' }, TEXT.legal[L])));
 }
 function show() { cancelAnimationFrame(raf); document.documentElement.lang = L ? 'pt-BR' : 'en'; const into = location.hash === '#inside'; root.replaceChildren(into ? insideView() : doorView()); }
 addEventListener('hashchange', () => { show(); scrollTo(0, 0); }); addEventListener('pageshow', e => { if (e.persisted) { document.querySelector('.hello')?.remove(); show(); } }); show();

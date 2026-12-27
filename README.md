@@ -34,7 +34,7 @@ or any key skips him, and he stays away if your system asks for less motion.
 
 ## What you can do
 
-- **Guide**: twelve chapters on the A320 and the 737, thirteen on the E190, fourteen in the front seat of the F-14, seventeen in the back, thirty on the A-29 (seventeen of them the course),
+- **Guide**: thirteen chapters on the A320, the 737 and the E190, fourteen in the front seat of the F-14, seventeen in the back, thirty on the A-29 (seventeen of them the course),
   fifteen on the F-5, sixteen on the Mirage. Each step marks a control in yellow, says what to
   do and why, waits for you, and checks the aeroplane itself. "Do it for me"
   shows the move when you are stuck.
@@ -81,6 +81,13 @@ real thing from the cockpit. The last page is a logbook: it writes down the last
 In **Fly**, when the aeroplane has landed and stopped, the panel tells how it went: your path against the ideal one, your
 speed against the one to hold, and where the wheels touched, with one piece of advice for the next time. If the flight ended badly it says why.
 "Fly it again" puts you back in the situation you started from. It works in all seven front seats, and on the ship it counts the wires.
+
+### An engine stops at V1
+
+The last chapter of the A320 and of the 737 is the take-off every airline pilot practises: engine 1 stops as you
+pass V1. You keep going, fly it by hand to 400 ft, and only then find out which engine it was, shut it down and clean up the wing.
+The two aeroplanes ask for different work: the Airbus writes the list on its screen, and the Boeing pulls at your hand. On the
+E190 the engine stops during the climb.
 
 ### Hour and weather
 
@@ -346,6 +353,15 @@ The sounds follow the logic of the real ones, but they are not recordings, and
 their pitch and rhythm were not checked against an aeroplane. On an A320,
 "rotate" is said by the other pilot.
 
+## Just for fun: a flying saucer
+
+![The classic oval saucer lifts a cow in a green beam, over a farm at night](media/ufo.gif)
+
+At the bottom of the welcome page there is one craft with no manual: the classic oval one ([`ufo.html`](ufo.html)). It has a lesson of
+eleven steps, like the others. Its people have six fingers, so the height is written in sixes, and you learn to read it.
+Then you turn 90° without slowing down, borrow a cow, draw in the crops, spoil a photograph and
+put the cow back. **Outside** shows the disc from behind. After the lesson, fly freely.
+
 ## Run it
 
 No build, no dependencies. Any static server will do:
@@ -411,6 +427,8 @@ runway, the ILS and the waypoints are invented.
 
 The book's rules (three miles for each thousand feet, half the speed times ten, and so on) are common
 pilots' rules of thumb. Its speeds are this simulator's. The sizes and first-flight years are rounded public figures.
+The engine failure is simplified too: the pedals are done for you, the 737's two levers move together, and the steps are a
+short version of the real checklists. The saucer is made up from end to end.
 The limits used to judge a landing (how far from the path, how fast, how hard) are round numbers chosen for learning, not an airline's.
 Weather is simplified: three waves for the gusts, one wind for each kind of weather, weaker brakes when wet. There is
 no ice, no wind shear near the ground and no sliding sideways, and on the runway the aeroplane keeps its line by itself. The ship turns into

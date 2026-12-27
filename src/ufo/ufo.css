@@ -1,0 +1,5 @@
+#ship { position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; background: #0b0818; min-height: 0; }
+#ship canvas { position: static; width: auto; height: auto; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#side canvas { position: static; width: 100%; height: auto; cursor: default; border: 1px solid #000; }
+#side .paper { margin: 14px 0; padding: 12px; background: #e6dfca; color: #26201e; } #side .paper b { display: block; font: 400 22px/1.1 Precinct, monospace; margin-bottom: 8px; } #side .paper p { font: 15px/1.4 Georgia, serif; margin-top: 8px; }
+@media (max-width: 860px) { #ship { position: sticky; top: 0; z-index: 2; } #side { border-left: 0; border-top: 2px solid #000; } }

@@ -1,4 +1,5 @@
 // The way in: a door at dusk, the vestibule behind it, and five aeroplanes to choose from.
+import { saucer } from './ufo/view.js';
 import { px, W, rgb, clip, box, rim, line, disc, poly, text, dot, bayer } from './gfx.js';
 const VW = 1120, VH = 460, CX = 560, D = { x: 478, y: 92, w: 164, h: 318, r: 26 }, mix = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const HULL = [[38, 48, 70], [60, 74, 100], [92, 108, 134], [132, 148, 170], [176, 190, 204], [214, 222, 226]].map(c => rgb(...c)), NAVY = rgb(24, 44, 92), RED = rgb(206, 52, 40), WARM = rgb(255, 206, 132), INK = rgb(20, 24, 34), STEEL = rgb(168, 178, 188), LOW = rgb(84, 96, 114), YEL = rgb(255, 214, 64);
@@ -73,6 +74,7 @@ export const PICTURES = {
     const G1 = rgb(140, 152, 160), G2 = rgb(88, 100, 112), G3 = rgb(176, 188, 192); poly([[176, 44], [222, 12], [238, 12], [246, 46]], G1); poly([[230, 45], [234, 14], [238, 12], [246, 46]], G2); line(18, 53, 44, 52, G3); poly([[36, 53], [66, 46], [96, 41], [200, 41], [258, 45], [264, 49], [264, 57], [200, 62], [96, 61], [60, 58]], G1); poly([[60, 57], [264, 54], [264, 57], [200, 62], [96, 61]], G2); poly([[78, 44], [90, 35], [106, 33], [122, 37], [130, 41]], GLASS); line(90, 35, 106, 33, WHITE); line(100, 34, 100, 42, G2);
     poly([[122, 46], [132, 45], [132, 60], [122, 58]], INK); poly([[114, 52], [124, 47], [124, 57]], G3); poly([[134, 55], [240, 53], [244, 57], [160, 60]], G3); box(240, 53, 5, 4, G2); box(262, 48, 8, 10, INK); wheel(92, 82); box(91, 60, 3, 20, GREY); wheel(184, 82); box(183, 61, 3, 19, GREY); disc(152, 48, 4, rgb(240, 200, 60)); disc(152, 48, 2, rgb(40, 90, 170)); poly([[204, 25], [222, 12], [238, 12], [240, 25]], rgb(40, 132, 84));
   },
+  ufo: () => { for (let y = 58; y < 92; y++) { const r = 14 + (y - 58) * .9; for (let x = Math.round(150 - r); x < 150 + r; x++) if ((x + y) % 2 === 0) dot(x, y, rgb(178, 255, 92)); } saucer(150, 46, 1, 1, { warm: 1, tilt: -5 }); },
 };
 export function side(id) { clip(0, 0, 300, 100); for (let y = 0; y < 100; y++) for (let x = 0; x < 300; x++) dot(x, y, y < 85 ? shade([rgb(20, 28, 54), rgb(46, 46, 92), rgb(104, 68, 116), rgb(206, 112, 104)], y / 110, x, y) : y === 85 ? rgb(90, 100, 110) : GROUND); for (let x = 4; x < 300; x += 40) box(x, 92, 22, 2, rgb(200, 200, 190)); PICTURES[id](); const o = new Uint32Array(30000); for (let y = 0; y < 100; y++) o.set(px.subarray(y * W, y * W + 300), y * 300); clip(); return o; }
 export { VW, VH };
