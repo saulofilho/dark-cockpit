@@ -1,6 +1,6 @@
 // The pilot's book: one spread for each subject. The numbers come from the aeroplane itself, so the book cannot disagree with it.
 import { W, C, rgb, onto, clip, box, rim, line, thick, arc, at, disc, poly, dot, text, tiny, bayer } from './gfx.js';
-import { side } from './home.js';
+import { portrait, SW, SH } from './portraits.js';
 const INK = rgb(38, 32, 30), PAPER = rgb(232, 222, 196), SOFT = rgb(150, 134, 112), RED = rgb(178, 52, 40), BLUE = rgb(44, 88, 140), GREEN = rgb(58, 116, 64), SKY = [rgb(120, 168, 204), rgb(156, 194, 214), rgb(196, 216, 216)], EARTH = rgb(132, 140, 84);
 const pic = (w, h, f) => { const b = new Uint32Array(W * h).fill(PAPER), o = new Uint32Array(w * h); onto(b); clip(0, 0, w, h); f(w, h); onto(); clip(); for (let y = 0; y < h; y++) o.set(b.subarray(y * W, y * W + w), y * w); return { w, h, o }; };
 const arrow = (x0, y0, x1, y1, c) => { thick(x0, y0, x1, y1, c); const a = Math.atan2(x1 - x0, -(y1 - y0)) * 57.2958; const p = at(x1, y1, 9, a + 155), q = at(x1, y1, 9, a - 155); poly([[x1, y1], p, q], c); };
@@ -79,7 +79,7 @@ export function spreads(kit, L, { log = [], sister = null } = {}) {
   const lists = kit.TASKS.map(q => ({ list: q.items.map(i => i.name[L]), name: q.name[L], sum: q.sum[L], task: q.id, chapter: kit.G.CHAPTERS.some(c => c.id === q.id) ? q.id : null, bad: !kit.G.SECTIONS.find(s => s[0] === 'flight')[1].includes(q.id) })), pairs = l => l.reduce((o, q, i) => (i % 2 ? o.at(-1).push(q) : o.push([q]), o), []);
   const eyes = kit.GROUPS.map(([, n, ids]) => ({ h: n[L], links: ids.map(i => [kit.WORDS[i].name[L], { read: i }]) })), half = Math.ceil(eyes.length / 2);
   return [
-    ['c0', T.c0[L], [{ pic: { w: 300, h: 100, o: side(id) } }, p(k[3]), p(k[4])], [{ table: [[T.year[L], k[0]], [T.long[L], num(k[1]) + ' m'], [(sea ? T.span2 : T.span)[L], num(k[2]) + ' m']] }, { go: [[T.course[L], { course: true }]] }]],
+    ['c0', T.c0[L], [{ pic: { w: SW, h: SH, o: portrait(id) } }, p(k[3]), p(k[4])], [{ table: [[T.year[L], k[0]], [T.long[L], num(k[1]) + ' m'], [(sea ? T.span2 : T.span)[L], num(k[2]) + ' m']] }, { go: [[T.course[L], { course: true }]] }]],
     ['c1', T.c1[L], [{ table: rows.map(([n, , v], i) => [`${i + 1}. ${n[L]}`, v]) }], [{ pic: tape(rows, L) }, { small: T.bySim[L] }]],
     ['c2', T.c2[L], [{ pic: forces(L) }, p(TIPS.fly)], [{ pic: wing(L) }, p(TIPS.wing)]],
     ['c3', T.c3[L], [{ pic: lean(L) }, p(TIPS.lean)], [p(TIPS.lean2), { h: T.c9[L] }, dl(RULES.slice(3, 4))]],

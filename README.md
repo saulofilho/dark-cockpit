@@ -27,6 +27,12 @@ slides away, and inside you find what this is and the eight cockpits to choose
 from. The name at the top of the simulator takes you back there. An address with
 `?plane=a320` (or `b738`, `e190`, `f14`, `rio`, `a29`, `f5`, `m3`) skips the door.
 
+![Nine pixel-art pictures: an A320 mirrored on a wet apron, a 737 at night, an E190 landing, two F-14s, a Super Tucano over the forest, an F-5E by its shelters, a Mirage III above the clouds and a flying saucer with a cow](media/fleet.png)
+
+Every aeroplane on the welcome page is a small solid measured in metres (`src/fleet3d.js`), lit by one sun with real
+shadows and painted from short ramps of colour (`src/solid.js`), in its own place and at its own hour (`src/portraits.js`).
+Nothing is a photo or a picture file, and the liveries are invented. `node tools/fleet.mjs` makes the sheet above.
+
 Choose an aeroplane there, and the captain says hello before you sit down. A click
 or any key skips him, and he stays away if your system asks for less motion.
 
