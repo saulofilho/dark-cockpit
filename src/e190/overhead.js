@@ -2,7 +2,7 @@
 import { W, C, rgb, onto, clip, box, rim, line, arc, at, disc, text, tiny, dot, bayer } from '../gfx.js';
 import { M, metal, screw, knob } from '../overhead.js';
 import { SEL } from './systems.js';
-export const OH = 650, top = new Uint32Array(W * OH); const base = new Uint32Array(W * OH);
+export const CEIL = 650, OH = CEIL + 236, top = new Uint32Array(W * OH); const base = new Uint32Array(W * OH);
 const LAB = rgb(214, 220, 218), BLK = rgb(16, 18, 21), OFF = rgb(70, 74, 76), K2 = rgb(206, 206, 196), RED = rgb(200, 40, 32), DRED = rgb(92, 22, 20);
 export const PANELS = [['ovelec', 'ELECTRICAL', 232, 4, 296, 250], ['ovfuel', 'FUEL', 232, 258, 296, 130], ['ovsigns', 'PASSENGER SIGNS', 232, 392, 296, 84], ['ovapu', 'APU CONTROL', 232, 480, 296, 84], ['ovother', 'WINDSHIELD WIPER', 232, 568, 296, 78],
   ['ovfire', 'FIRE EXTINGUISHER', 532, 4, 296, 120], ['ovother', 'DVDR CONTROL', 532, 128, 296, 60], ['ovother', 'COCKPIT LIGHTS', 532, 192, 296, 90], ['ovother', 'PASSENGER OXYGEN', 532, 286, 296, 70], ['ovother', 'CALLS', 532, 360, 296, 86], ['ovlights', 'EXTERNAL LIGHTS', 532, 450, 296, 196],
@@ -42,7 +42,7 @@ export function paint() {
   clip(); onto();
 }
 export function draw(a) {
-  top.set(base); onto(top); clip(0, 0, W, OH); const s = a.sys, dc = s.pw.dc;
+  top.set(base.subarray(0, W * CEIL)); onto(top); clip(0, 0, W, OH); const s = a.sys, dc = s.pw.dc;
   for (const o of OV) { const { x, y, kind } = o, v = o.v(a);
     if (kind === 'kn') knob(x, y, 11, ang(o)(o.key === 'apu' && s.apu.start ? 1 : v));
     else if (kind === 'pb') { const out = !v && o.key !== 'gpu'; box(x - 12, y - 10, 24, 20, out ? M[2] : rgb(26, 30, 34)); box(x - 12, y - 10, 24, 1, M[3]); if (out && dc) for (let j = 0; j < 5; j++) for (let i = 0; i < 20; i++) if ((i + j) % 6 < 4) dot(x - 10 + i, y + 3 + j, C.white); if (o.key === 'gpu' && dc && (s.gpu || s.pw.plug && !s.apu.avail)) tiny(s.gpu ? 'IN USE' : 'AVAIL', x + .5, y - 4, s.gpu ? C.white : C.green, 1); if (o.key === 'firetest') tiny('TEST', x + .5, y - 2, OFF, 1); }

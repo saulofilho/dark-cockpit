@@ -3,6 +3,8 @@ import { W, H, px, C, rgb, onto, clip, box, rim, line, thick, arc, at, disc, pol
 import * as P from './plane.js';
 import * as Q from './screens.js';
 import * as O from './overhead.js';
+import * as L from './land.js';
+import * as S from './world.js';
 import { KEYS, screen, plateKeys } from './mcdu.js';
 import { lit } from './systems.js';
 const { clamp, RAD, KT, FT, NM } = P;
@@ -32,7 +34,8 @@ export const HOT = [
 export { OH, top } from './overhead.js';
 export const boxOf = id => HOT.find(h => h.id === id)?.b;
 export const hit = (x, y) => HOT.filter(({ b }) => x >= b[0] && y >= b[1] && x < b[0] + b[2] && y < b[1] + b[3]).sort((m, n) => m.b[2] * m.b[3] - n.b[2] * n.b[3])[0];
-export const AREAS = { whole: [0, 0, W, H], overhead: [230, -O.OH, 900, O.OH], front: [30, 0, 860, 660], captain: [40, 226, 450, 226], centre: [472, 226, 416, 440], shield: [286, 96, 788, 120], pedestal: [436, 660, 488, 325], mcdu: [440, 662, 142, 216] };
+export const CEIL = O.CEIL;
+export const AREAS = { whole: [0, -236, W, H + 236], window: [0, -236, W, 350], overhead: [230, -O.OH, 900, O.CEIL], front: [30, -170, 860, 830], captain: [40, 226, 450, 226], centre: [472, 226, 416, 440], shield: [286, 96, 788, 120], pedestal: [436, 660, 488, 325], mcdu: [440, 662, 142, 216] };
 export const shieldTop = x => 98 + ((x - 680) / 680) ** 2 * 26;
 
 const base = new Uint32Array(W * H);
@@ -71,21 +74,12 @@ export const leverY = d => 752 + (45 - d) / 65 * 104;
 export function knob(x, y, r, ang, tip = true) { disc(x, y, r, KNOB[0]); disc(x, y - 1, r - 1, KNOB[1]); disc(x - 1, y - 2, r - 3, KNOB[2]); arc(x, y - 1, r - 1, 300, 420, KNOB[3]); if (tip) { const p = at(x, y - 1, r - 2, ang), q = at(x, y - 1, r * .3, ang); thick(q[0], q[1], p[0], p[1], BLK); } }
 function button(x, y, w, h, s, lit, c = C.green) { box(x, y, w, h, BLK); rim(x, y, w, h, M[2]); box(x, y, w, 1, M[5]); if (lit) for (let i = 0; i < 3; i++) box(x + w / 2 - 7 + i * 5, y + 2, 4, 2, c); if (s.length * 6 < w) text(s, x + w / 2, y + h - 9, LIT, 1); else tiny(s, x + w / 2, y + h - 7, LIT, 1); }
 
-const lat = (x, y) => seed(x + 9000, y + 500), ease = t => t * t * (3 - 2 * t);
-function puff(x, y) { const i = Math.floor(x), j = Math.floor(y), u = ease(x - i), v = ease(y - j); return (lat(i, j) * (1 - u) + lat(i + 1, j) * u) * (1 - v) + (lat(i, j + 1) * (1 - u) + lat(i + 1, j + 1) * u) * v; }
-const EYE = 430;   // the window is seen from the left seat
-export function outside(a) {
-  const f = 760, cy = 46, cs = Math.cos(a.bank * RAD), sn = Math.sin(a.bank * RAD), h = P.altFt(a), hi = clamp(h / 36000, 0, 1), sky = [rgb(18, 58, 128), rgb(34, 90, 168), rgb(64, 130, 200), rgb(118, 172, 220), rgb(176, 206, 226), rgb(224, 226, 214)], land = [rgb(120, 140, 128), rgb(86, 112, 88), rgb(66, 94, 66), rgb(54, 78, 58)], dip = Math.acos(6371000 / (6371000 + Math.max(1, a.alt))) / RAD;
-  for (let y = 0; y < 126; y += 2) for (let x = 0; x < W; x += 2) { if (y > shieldTop(x) + 1) continue; const i = x - EYE, j = y - cy, e = (-(j * cs - i * sn)) / f / RAD + a.pitch + dip, u = (i * cs + j * sn) / f / RAD + a.hdg, b = bayer(x >> 1, y >> 1); let c;
-    if (e > 0) { const cl = puff(u * .16, e * .75) + puff(u * .47 + 9, e * 2.1) * .5, v = 5 - e * (.42 + hi * .28); c = cl > .93 && e < 9 && e > .5 && (cl - .93) * 9 > b ? (puff(u * .47 + 9, e * 2.1 + .8) > .45 ? sky[4] : sky[5]) : sky[clamp(Math.floor(v + b), 0, 5)]; } else { const d = Math.max(60, a.alt - 30) / Math.tan(Math.max(.05, -e + .02) * RAD), n = seed(Math.floor((u * 9) / 3), Math.floor(Math.log(d) * 9)); c = land[clamp(Math.floor(Math.min(3, -e * .8) + b + (n > .7 ? .6 : 0)), 0, 3)]; } box(x, y, 2, 2, c); }
-  // the runway, when it is in front of the nose
-  const see = (X, Y) => { const dx = X - a.x, dy = Y - a.y, hr = a.hdg * RAD, fw = dx * Math.sin(hr) + dy * Math.cos(hr), rt = dx * Math.cos(hr) - dy * Math.sin(hr); return [fw, rt]; }, E = P.FIELD.elev * FT - a.alt - (a.ground ? 5 : 0), quad = (x0, x1, y0, y1, c) => { let p = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(q => see(...q)); const out = []; p.forEach((q, i) => { const n = p[(i + 1) % 4], near = 25; if (q[0] > near) out.push(q); if ((q[0] > near) !== (n[0] > near)) { const t = (near - q[0]) / (n[0] - q[0]); out.push([near, q[1] + (n[1] - q[1]) * t]); } }); if (out.length < 3) return; const pt = Math.tan(a.pitch * RAD); poly(out.map(([fw, rt]) => { const v = (E / fw - pt) * f, r = rt / fw * f; return [EYE + r * cs + v * sn, cy - v * cs + r * sn].map(z => clamp(z, -3000, 4000)); }), c); };
-  if (Math.hypot(a.x, a.y) < 15 * NM) { clip(0, 0, W, 124); if (a.x < 100 && a.ground) { quad(-400, 10, -11, 11, rgb(84, 88, 90)); quad(-400, 60, -.4, .4, C.yel); } quad(0, P.FIELD.len, -28, 28, rgb(70, 74, 78)); if (Math.abs(a.x) < 9000) { for (let i = 0; i < 24; i++) quad(120 + i * 120, 170 + i * 120, -1, 1, C.white); for (const s of [-1, 1]) for (let i = 1; i < 5; i++) quad(12, 48, s * i * 5, s * i * 5 + 3 * s, C.white); } clip(); }
-}
-export function post() { for (let y = 0; y < 104; y++) { const w = 13 + y * .06; box(680 - w, y, w * 2, 1, y % 2 ? M[1] : M[0]); box(680 - w, y, 2, 1, M[3]); } }
-
+// the world is drawn in a strip of its own: its upper part hangs above the panel, under the ceiling
+export function outside(a, top = O.top) { const w = L.outside(a); top.set(w.subarray(0, L.WIN * W), O.CEIL * W); px.set(w.subarray(L.WIN * W), 0); }
+let SOLID = null;                                  // everything in the picture that is metal, not sky
+export function light(a, top, lit = a.sys.pw.dc) { if (!SOLID) { SOLID = new Uint8Array(W * H).fill(1); for (let y = 0; y < 126; y++) for (let x = 0; x < W; x++) SOLID[y * W + x] = y >= Math.round(shieldTop(x)) ? 1 : 0; } S.sunbeam(a, px, 96, 560, SOLID); S.cabin(px, 0, W * H, { lit, base: SOLID }); if (top) S.cabin(top, 0, W * O.CEIL, { lit }); }
 export function draw(a, ui) {
-  outside(a); post();
+  outside(a, O.top);
   // lay the metal over the window, leaving the glass
   for (let x = 0; x < W; x++) { const t = Math.round(shieldTop(x)); for (let y = t; y < 126; y++) px[y * W + x] = base[y * W + x]; } px.set(base.subarray(126 * W), 126 * W);
   if (ui.over !== false) O.draw(a, ui);
@@ -112,6 +106,7 @@ export function draw(a, ui) {
   const fy = 902 + a.flapLever * 15; box(840, fy - 5, 18, 10, BLK); box(841, fy - 4, 16, 2, M[5]); poly([[838, fy - 4], [846, fy - 9], [853, fy - 9], [860, fy - 4]], M[2]);
   a.eng.forEach((e, i) => { const x = i ? 732 : 628, y = e.on ? 900 : 912; box(x - 4, 896, 9, 24, BLK); disc(x, y, 5, KNOB[1]); disc(x - 1, y - 1, 3, KNOB[3]); const fire = a.sys.fire[i] || a.sys.test === String(i + 1); if (e.fail || fire) { box(x - 12, 921, 25, 6, BLK); tiny(fire ? 'FIRE' : 'FAULT', x + 1, 921, fire ? C.red : C.amber, 1); } }); knob(680, 912, 8, a.sys.mode * 45); knob(680, 960, 11, a.park ? 60 : -60);
   // what is being looked at, on the panel or on the ceiling
+  light(a, ui.over === false ? null : O.top);
   for (let b of ui.marks || (ui.sel ? [ui.selBox || boxOf(ui.sel)] : [])) {
     if (!b) continue; const over = b[1] < 0; if (over) { b = [b[0], b[1] + O.OH, b[2], b[3]]; onto(O.top); clip(0, 0, W, O.OH); } const t = Math.floor(ui.now * 3) % 2, [x, y, w, hh] = [b[0] - 3 - t, b[1] - 3 - t, b[2] + 6 + t * 2, b[3] + 6 + t * 2], n = Math.max(3, Math.min(14, w / 3 | 0, hh / 3 | 0)), c = ui.good === false ? C.red : ui.good ? C.green : C.yel;
     for (const [X, Yy, sx, sy2] of [[x, y, 1, 1], [x + w - 1, y, -1, 1], [x, y + hh - 1, 1, -1], [x + w - 1, y + hh - 1, -1, -1]]) { box(sx > 0 ? X : X - n + 1, sy2 > 0 ? Yy : Yy - 1, n, 2, c); box(sx > 0 ? X : X - 1, sy2 > 0 ? Yy : Yy - n + 1, 2, n, c); } if (over) { clip(); onto(); }

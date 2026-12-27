@@ -3,7 +3,7 @@ import { W, C, rgb, onto, clip, box, rim, line, arc, at, thick, disc, text, tiny
 import { M, metal, screw, knobHole, knob } from '../overhead.js';
 import { lamps } from './systems.js';
 import { altFt } from './plane.js';
-export const OH = 650, top = new Uint32Array(W * OH); const base = new Uint32Array(W * OH);
+export const CEIL = 650, OH = CEIL + 236, top = new Uint32Array(W * OH); const base = new Uint32Array(W * OH);
 const LAB = rgb(214, 220, 218), INK = rgb(24, 28, 34), BLK = rgb(16, 18, 21), OFF = rgb(56, 58, 58), K1 = rgb(150, 152, 146), K2 = rgb(238, 238, 228), RED = rgb(190, 40, 32), BLUE = rgb(80, 176, 255), COL = { a: C.amber, b: BLUE, g: C.green };
 // lesson, title, box, light metal
 export const PANELS = [['ovaft', 'LE DEVICES', 232, 4, 176, 98], ['ovirs', 'IRS', 412, 4, 176, 98], ['ovaft', 'DOME', 592, 4, 122, 98], ['ovaft', 'ENGINE   OXYGEN', 718, 4, 200, 98], ['ovaft', 'FLIGHT RECORDER', 922, 4, 206, 98],
@@ -72,7 +72,7 @@ export function paint() {
   clip(); onto();
 }
 export function draw(a, ui) {
-  top.set(base); onto(top); clip(0, 0, W, OH); const s = a.sys, on = s.pw.dc, L = lamps(a), t = s.test === 'lights';
+  top.set(base.subarray(0, W * CEIL)); onto(top); clip(0, 0, W, OH); const s = a.sys, on = s.pw.dc, L = lamps(a), t = s.test === 'lights';
   for (const [n, x, y, w, str, c] of LAMPS) if (n && L[n] || t) { box(x + 1, y + 1, w - 2, 7, c === 'g' ? rgb(10, 44, 18) : c === 'b' ? rgb(10, 30, 60) : rgb(56, 28, 6)); rim(x, y, w, 9, COL[c]); tiny(str, x + w / 2 + .5, y + 2, COL[c], 1); }
   for (const o of OV) { const v = o.v(a), { x, y } = o; if (o.kind === 'kn') knob(x, y, 11, v); else if (o.kind === 'pb') { disc(x, y, 6, M[1]); disc(x, y, 4, BLK); } else if (o.kind === 'spr') { sw(x, y, 3, 1); } else sw(x, y, o.pos.length, +v); }
   if (a.flap > .5 && on) for (let i = 0; i < 8; i++) box(251 + i * 18, 35 + Math.abs(3.5 - i) * 3, 10, 12, C.green); if (on && s.irs.some(Boolean)) text(Math.min(...s.al.filter((_, i) => s.irs[i])) < 1 ? 'ALIGNING ' + Math.round(45 - 45 * Math.min(...s.al.filter((_, i) => s.irs[i]))) + 'S' : 'N00 12.3 E000 45.6', 500, 17, C.amber, 1);

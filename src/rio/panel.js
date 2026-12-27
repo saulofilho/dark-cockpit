@@ -1,5 +1,6 @@
 // The back office of the Tomcat: one wide green window, one big round tube, a small stick, and a keyboard from 1973.
 import { W, H, px, C, rgb, onto, clip, box, rim, line, thick, arc, at, disc, poly, text, tiny, dot, bayer } from '../gfx.js';
+import * as SK from '../world.js';
 import { BLK, KNOB, seed, knob } from '../panel.js';
 import * as P from './plane.js';
 import * as Q from './screens.js';
@@ -94,11 +95,13 @@ const elY = v => 90 + (60 - v) * 1.76;
 // ---- outside: sea, sky, and the deck when you stand on it
 const SKYC = [[44, 84, 140], [78, 122, 170], [122, 160, 194], [170, 194, 208], [214, 218, 210], [244, 226, 196]].map(c => rgb(...c)), SEA = [[18, 44, 66], [26, 60, 84], [38, 78, 102], [62, 104, 124], [104, 140, 152]].map(c => rgb(...c)), DKC = [rgb(52, 56, 60), rgb(66, 70, 74), rgb(84, 88, 92)], HULL = [rgb(74, 84, 90), rgb(98, 108, 112), rgb(122, 132, 134)], DEG = 9.6, EX = 680, EY = 150;
 const puff = (u, v) => Math.sin(u * 1.7 + Math.sin(v * 2.3) * 1.4) * Math.sin(v * 3.1 + Math.sin(u * 1.1) * 1.7); let SEEN = null;
+function after(a) { clip(0, 0, W, 440); SK.below(SEEN, px); SK.stars(px); if (SK.poor()) SK.deck(DECK * FT, 240); SK.glass(px); clip(); }
 export function outside(a) {
   if (!SEEN) { SEEN = []; for (let y = 0; y < 440; y += 2) for (let x = 0; x < W; x += 2) if (!(base[y * W + x] && base[y * W + x + 1] && base[(y + 1) * W + x] && base[(y + 1) * W + x + 1])) SEEN.push(y * W + x); }
   const cs = Math.cos(a.bank * RAD), sn = Math.sin(a.bank * RAD), hi = clamp(P.altFt(a) / 40000, 0, 1), deckZ = DECK * FT, near = Math.hypot(a.x, a.y) < 5 * NM, eye = a.alt + 4.6, dip = a.ground ? .25 : Math.acos(6371000 / (6371000 + Math.max(1, a.alt))) / RAD, kc = cs / DEG, ks = sn / DEG, steep = .1 + hi * .14;
+  SK.look(a, { ex: EX, ey: EY, deg: DEG, eye: a.alt + 4.6, day: SKYC, water: true, rows: 480, near: 1500 });
   for (const p of SEEN) { const x = p % W, y = (p - x) / W, i = x - EX, j = y - EY, e = i * ks - j * kc + a.pitch + dip, u = i * kc + j * ks + a.hdg, b = bayer(x >> 1, y >> 1); let c;
-    if (e > 0) { const cl = e < 13 ? puff(u * .12, e * .32 + 2) + puff(u * .39 + 4, e * .85) * .5 : 0; c = cl > .85 && (cl - .85) * 4 > b ? SKYC[e < 3 ? 4 : 5] : SKYC[clamp(Math.floor(4.7 - e * steep - hi * .8 + b), 0, 5)]; }
+    if (e > 0) c = SK.above(u, e, b);
     else { const d = Math.min(200000, eye / Math.max(.0006, Math.tan(Math.min(80, dip - e) * RAD))), X = a.x + d * Math.sin(u * RAD), Y = a.y + d * Math.cos(u * RAD), k = Math.log2(d / 400), w = seed(Math.floor(X / (4 + d * .02)), Math.floor(Y / (4 + d * .02))); c = SEA[clamp(Math.floor(k * .42 + b + (w > .9 ? .8 : 0) - (w < .2 ? .4 : 0)), 0, 4)]; }
     if (near) { const q = e - dip, t = eye - deckZ, sx = Math.sin(u * RAD), sy = Math.cos(u * RAD); if (q < 0) { const d = t / Math.tan(-q * RAD), X = a.x + d * sx, Y = a.y + d * sy; if (t > 0 && X > 0 && X < 240 && Math.abs(Y) < 34) c = Math.abs(Y) > 32.6 || Math.abs(Math.abs(Y) - 13.4) < .5 ? C.white : Math.abs(Y - X * .16 + 26) < .4 ? YEL : DKC[Math.floor(b * 1.4 + (seed(X | 0, Y | 0) > .8 ? .6 : 0))]; }
       // the island, starboard side: a box met by the line of sight
@@ -106,6 +109,7 @@ export function outside(a) {
     px[p] = px[p + 1] = px[p + W] = px[p + W + 1] = c; }
   // a neighbour, if one is close
   for (const w of a.world) { const s = R.see(a, w); if (s.nm > 7) continue; const u = s.az * DEG, v = (a.pitch - s.el) * DEG, X = EX + u * cs - v * sn, Y = EY + v * cs + u * sn, k = clamp(1.6 / s.nm, 1, 5); if (Y < 0 || Y > 420 || X < 0 || X > W) continue; box(X - k * 2, Y, k * 4, Math.max(1, k * .4), rgb(40, 48, 56)); box(X - k * .5, Y - k, k, k * 1.6, rgb(40, 48, 56)); }
+  after(a);
 }
 
 // ---- the moving parts
@@ -138,5 +142,6 @@ export function draw(a, ui) {
   pointer(a, ui);
 }
 function pointer(a, ui) {
+  SK.sunbeam(a, px, 180, 760, base); SK.cabin(px, 0, W * H, { lit: a.sys.pw, glow: [1, .52, .38], base });
   for (const b of ui.marks || (ui.sel ? [ui.selBox || boxOf(ui.sel)] : [])) { if (!b) continue; const t = Math.floor(ui.now * 3) % 2, x = b[0] - 3 - t, y = b[1] - 3 - t, w = b[2] + 6 + t * 2, h = b[3] + 6 + t * 2, n = Math.max(3, Math.min(14, w / 3 | 0, h / 3 | 0)), c = ui.good === false ? C.red : ui.good ? C.green : C.yel; for (const [X, Y, sx, sy] of [[x, y, 1, 1], [x + w - 1, y, -1, 1], [x, y + h - 1, 1, -1], [x + w - 1, y + h - 1, -1, -1]]) { box(sx > 0 ? X : X - n + 1, sy > 0 ? Y : Y - 1, n, 2, c); box(sx > 0 ? X : X - 1, sy > 0 ? Y : Y - n + 1, 2, n, c); } }
 }

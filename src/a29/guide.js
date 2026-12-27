@@ -153,7 +153,9 @@ export const CHAPTERS = [
     S('hud', ['Land it. Aim, and near the ground raise the nose early.', 'Pouse. Mire e, perto do chão, levante o nariz mais cedo.'], ['There is no second try, and you do not need one.', 'Não há segunda tentativa, e você não precisa de uma.'], down, null, { area: 'front', fly: dead }),
     S('parkbrk', ['Stop with the striped handle.', 'Pare com a alça listrada.'], ['It has its own pressure, for exactly this day.', 'Ela tem pressão própria, exatamente para este dia.'], a => a.roll < .5, tap('parkbrk'), { area: 'whole', wait: true, slow: true })] },
 ];
-export const SECTIONS = [['basics', ['first', 'byhand', 'slow']], ['flight', ['wake', 'start', 'ready', 'takeoff', 'out', 'home', 'land', 'sleep']], ['trouble', ['gen', 'fire']]];
+import { lessons } from './school.js';
+export const SCHOOL = lessons({ S, Q, R, pick, nose, level, speed, to, glide, c }); CHAPTERS.unshift(...SCHOOL);
+export const SECTIONS = [['school', SCHOOL.map(k => k.id)], ['basics', ['first', 'byhand', 'slow']], ['flight', ['wake', 'start', 'ready', 'takeoff', 'out', 'home', 'land', 'sleep']], ['trouble', ['gen', 'fire']]];
 export const chapter = id => CHAPTERS.find(k => k.id === id), spotsOf = s => s.spots || [s.spot];
 export function assist(a, ui, s, first) { const h = helper(a, ui); if (first && s.does) s.does(a, ui, h); s.fly?.(a, h); }
 export function finish(a, ui, s, max = 1500) { if (!s.ok) return true; if (s.ready) for (let k = 0; k < max * 20 && !s.ready(a); k++) P.step(a, .05); let held = 0; for (let k = 0; k < max * 20; k++) { assist(a, ui, s, k === 0); P.step(a, .05); if (s.ok(a, ui)) { held += .05; if (held >= (s.hold || .1)) { a.stick.x = a.stick.y = 0; a.brakePedal = 0; return true; } } else held = 0; if (a.over) return false; } return false; }

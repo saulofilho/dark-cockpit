@@ -1,5 +1,6 @@
 // The Tomcat's front office: black clocks on pale grey metal, a sheet of glass, and the sea outside.
 import { W, H, px, C, rgb, onto, clip, box, rim, line, thick, arc, at, disc, poly, outline, text, tiny, dot, bayer } from '../gfx.js';
+import * as S from '../world.js';
 import { BLK, KNOB, seed, knob } from '../panel.js';
 import * as P from './plane.js';
 import * as Q from './screens.js';
@@ -77,6 +78,7 @@ const SKY = [[44, 84, 140], [78, 122, 170], [122, 160, 194], [170, 194, 208], [2
 const puff = (u, v) => Math.sin(u * 1.7 + Math.sin(v * 2.3) * 1.4) * Math.sin(v * 3.1 + Math.sin(u * 1.1) * 1.7);
 let SEEN = null; const FAR = new Float64Array(1800), BAND = new Float64Array(1800), SKYMAP = new Float32Array(4600 * 141).fill(9);
 const cloud = (u, e) => { const U = Math.min(4599, Math.max(0, Math.floor((u + 50) * 10))), E = Math.floor(e * 10), k = E * 4600 + U; if (SKYMAP[k] === 9) { const v = U / 10 - 50, w = E / 10; SKYMAP[k] = puff(v * .13, w * .34 + 1) + puff(v * .41 + 4, w * .9) * .5; } return SKYMAP[k]; };
+function after(a) { clip(0, 0, W, 424); S.below(SEEN, px); S.stars(px); if (S.poor()) S.deck(P.DECK * FT, P.LEN); S.glass(px); clip(); }
 export function outside(a) {
   LENS = null;
   const [ex, ey] = EYE, cs = Math.cos(a.bank * RAD), sn = Math.sin(a.bank * RAD), hi = clamp(P.altFt(a) / 40000, 0, 1), dip = Math.acos(6371000 / (6371000 + Math.max(1, a.alt))) / RAD;
@@ -84,10 +86,12 @@ export function outside(a) {
   // the sea, worked out once for every twentieth of a degree below the horizon
   const alt = Math.max(20, a.alt), run = (a.roll || a.tas) * a.t; for (let i = 0; i < 1800; i++) { const d = alt / Math.max(.004, i / 20 * RAD); FAR[i] = d; BAND[i] = Math.floor(Math.log(d) * 24 - run / d * 24); }
   const kc = cs / DEG, ks = sn / DEG, tilt = a.pitch + dip, steep = .12 + hi * .12;
+  S.look(a, { ex: EYE[0], ey: EYE[1], deg: DEG, eye: a.alt + 5 - (a.kneel || 0), day: SKY, water: true, rows: 424, near: 1500 });
   for (const p of SEEN) { const x = p % W, y = (p - x) / W, i = x - ex, j = y - ey, e = i * ks - j * kc + tilt, u = i * kc + j * ks + a.hdg, b = bayer(x >> 1, y >> 1); let c;
-    if (e > 0) { const cl = e < 14 ? cloud(u, e) : 0; c = cl > .85 && (cl - .85) * 4 > b ? SKY[e < 4 ? 4 : cl > 1.1 ? 5 : 4] : SKY[clamp(Math.floor(4.7 - e * steep + b), 0, 5)]; }
+    if (e > 0) c = S.above(u, e, b);
     else { const k = Math.min(1799, Math.floor(-e * 20)), d = FAR[k], g = seed(Math.floor(u * 3 + d), BAND[k]); c = SEA[clamp(Math.floor(3.6 + e * .16 + b - (g > .8 ? .8 : 0) + (g < .02 && d < 4000 ? 2 : 0)), 0, 4)]; } px[p] = px[p + 1] = px[p + W] = px[p + W + 1] = c; }
   if (Math.hypot(a.x, a.y) < 14 * NM) ship(a);
+  after(a);
 }
 function ship(a) {
   const [ex, ey] = EYE, cs = Math.cos(a.bank * RAD), sn = Math.sin(a.bank * RAD), hr = a.hdg * RAD, pt = a.pitch * RAD, eye = a.alt + 5 - (a.kneel || 0), cam = ([X, Y, Z]) => { const dx = X - a.x, dy = Y - a.y, f = dx * Math.sin(hr) + dy * Math.cos(hr), r = dx * Math.cos(hr) - dy * Math.sin(hr), z = Z - eye; return [f * Math.cos(pt) + z * Math.sin(pt), r, z * Math.cos(pt) - f * Math.sin(pt)]; };
@@ -140,7 +144,7 @@ export function draw(a, ui) {
   for (const [i, x] of [[0, 1044], [1, 1094]]) { disc(x, 812, 6, DK[0]); toggle(x, 812, y.gen[i] ? -1 : 1); } disc(1172, 812, 6, DK[0]); toggle(1172, 812, y.xfer ? -1 : 1); knob(1069, 884, 12, [0, 40, 80, 120][['OFF', 'LTS', 'FIRE', 'GEN'].indexOf(y.test)]); tiny('GO', 1037, 876, LTS || P.go(a) ? C.green : DK[5], 1); tiny('NO GO', 1039, 886, LTS || P.noGo(a) ? C.red : DK[5], 1);
   ['RAM', 'L', 'R', 'BOTH', 'OFF'].forEach((s, i) => { box(1129 + i * 18.4, 867, 14, 20, s === y.src ? KNOB[2] : DK[1]); if (s === y.src) box(1131 + i * 18.4, 883, 10, 2, PW ? GR : DK[3]); }); knob(230, 938, 10, { L: -70, R: 70 }[y.crank] || 0); box(1280, 832 + (1 - y.canopyTo) * 68, 32, 16, YEL); box(196, 664, 44, 12, KNOB[1]); box(196, 664, 44, 3, KNOB[2]); tiny('RESET', 218, 669, BLK, 1);
   { const v = a.emer === null ? Math.min(a.sweep, 68) : a.emer, hy = 902 + (v - 20) / 55 * 34; box(498, hy, 20, 26, a.emer === null ? KNOB[1] : YEL); box(498, hy, 20, 4, KNOB[3]); tiny(a.emer === 75 ? 'OV SW' : Math.round(v), 508, hy + 11, a.emer === null ? INK : BLK, 1); }
-  stickDraw(a); pointer(ui);
+  stickDraw(a); pointer(a, ui);
 }
 function key(x, y, w, h, s, on) { box(x, y, w, h, DK[0]); rim(x, y, w, h, on ? GR : DK[4]); if (on) box(x + 2, y + h - 4, w - 4, 2, GR); tiny(s, x + w / 2 + .5, y + h / 2 - 3, on ? GR : INK, 1); }
 // the glass takes a little light away, or the green would drown in the sky
@@ -158,6 +162,7 @@ function stickDraw(a) {
   poly([[X(-22), Y(806)], [X(24), Y(806)], [X(40), Y(820)], [X(38), Y(858)], [X(20), Y(876)], [X(18), Y(912)], [X(-16), Y(912)], [X(-18), Y(872)], [X(-38), Y(856)], [X(-36), Y(818)]], DK[2]); poly([[X(-20), Y(808)], [X(22), Y(808)], [X(36), Y(820)], [X(-32), Y(820)]], DK[4]); for (let i = 0; i < 5; i++) box(X(-14), Y(880 + i * 6), 30, 2, DK[1]);
   disc(X(0), Y(817), 7, DK[0]); disc(X(0), Y(816), 5, KNOB[1]); box(X(0) - 1, Y(811), 2, 10, KNOB[3]); box(X(-5), Y(815), 10, 2, KNOB[3]); disc(X(-27), Y(824), 7, DK[0]); box(X(-30), Y(818), 6, 12, KNOB[2]); disc(X(28), Y(823), 6, DK[0]); disc(X(28), Y(822), 4, a.dlc ? GR : RED); box(X(22), Y(840), 12, 16, DK[0]); for (let i = 0; i < 4; i++) box(X(23), Y(841 + i * 4), 10, 2, KNOB[1]); disc(X(-27), Y(851), 6, DK[0]); disc(X(-27), Y(850), 4, KNOB[2]); box(X(-14), Y(888), 28, 7, YEL); box(X(-10), Y(890), 20, 2, BLK);
 }
-function pointer(ui) {
+function pointer(a, ui) {
+  S.sunbeam(a, px, 180, 760, base); S.cabin(px, 0, W * H, { lit: P.power(a), glow: [1, .52, .38], base });
   for (const b of ui.marks || (ui.sel ? [ui.selBox || boxOf(ui.sel)] : [])) { if (!b) continue; const t = Math.floor(ui.now * 3) % 2, x = b[0] - 3 - t, y = b[1] - 3 - t, w = b[2] + 6 + t * 2, h = b[3] + 6 + t * 2, n = Math.max(3, Math.min(14, w / 3 | 0, h / 3 | 0)), c = ui.good === false ? C.red : ui.good ? C.green : C.yel; for (const [X, Y, sx, sy] of [[x, y, 1, 1], [x + w - 1, y, -1, 1], [x, y + h - 1, 1, -1], [x + w - 1, y + h - 1, -1, -1]]) { box(sx > 0 ? X : X - n + 1, sy > 0 ? Y : Y - 1, n, 2, c); box(sx > 0 ? X : X - 1, sy > 0 ? Y : Y - n + 1, 2, n, c); } }
 }

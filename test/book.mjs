@@ -1,0 +1,9 @@
+// The book: every spread in both languages, nothing empty, every link leads somewhere, and the numbers are the aeroplane's own.
+import { spreads, TIPS, KIND, TEXT, SKIES, RULES, WORDS2, LIGHTS } from '../src/book.js';
+import * as F from '../src/f14/plane.js';
+import * as A from '../src/world.js';
+let bad = 0, n = 0; const ok = (c, s) => { n++; if (!c) { bad++; console.log('FAIL book', s); } }, two = (v, s) => ok(v.length === 2 && v.every(q => q && q.length), s);
+for (const o of [TIPS, TEXT]) for (const k in o) two(o[k], k); for (const l of [RULES, WORDS2, LIGHTS]) l.forEach(q => q.forEach(v => two(v, 'list'))); for (const [w, a, b] of SKIES) { ok(A.WEATHER.includes(w), w); two(a, w); two(b, w); }
+for (const id of ['a320', 'b738', 'e190', 'f14', 'rio', 'a29', 'f5', 'm3']) { const kit = (await import(id === 'a320' ? '../src/a320.js' : `../src/${id}/kit.js`)).default; ok(KIND[id], id); two(KIND[id][3], id); two(KIND[id][4], id);
+  for (const L of [0, 1]) { const all = spreads(kit, L, { log: [], sister: F }); ok(new Set(all.map(q => q[0])).size === all.length, id + ' ids'); for (const [k, title, l, r] of all) { ok(title && !/undefined|NaN/.test(title), `${id} ${k} title`); ok(l.length, `${id} ${k} left`); for (const q of [...l, ...r]) { ok(!/undefined|NaN|null kt/.test(JSON.stringify({ ...q, pic: 0, chapter: 0 })), `${id} ${k} ${JSON.stringify({ ...q, pic: 0 }).slice(0, 120)}`); if (q.pic) ok(q.pic.o.length === q.pic.w * q.pic.h && q.pic.o.every(Boolean), `${id} ${k} picture`); for (const [, to] of [...q.links || [], ...q.go || []]) ok(to.read ? kit.WORDS[to.read] : to.scene ? kit.P.SCENES[to.scene] : to.course, `${id} ${k} link`); if (q.list) { ok(q.list.length, 'list'); ok(kit.TASKS.some(t => t.id === q.task), 'task'); } if (q.table) for (const [a, b] of q.table) ok(a && /\d/.test(b), `${id} ${k} ${a} ${b}`); } } } }
+console.log(bad ? `book: ${bad} of ${n} failed` : `book all good: ${n} checks`); process.exit(bad ? 1 : 0);

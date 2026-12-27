@@ -1,9 +1,9 @@
 // The E190's metal: painted once, then the moving parts and the tubes laid on top every frame.
 import { W, H, px, C, rgb, onto, clip, box, rim, line, thick, arc, at, disc, poly, text, tiny, dot, bayer } from '../gfx.js';
-import { M, LAB, LIT, BLK, KNOB, tone, seed, metal, screw, plate, knob, outside, post, shieldTop } from '../panel.js';
+import { M, LAB, LIT, BLK, KNOB, tone, seed, metal, screw, plate, knob, outside, light, shieldTop } from '../panel.js';
 import * as P from './plane.js';
 import * as Q from './screens.js';
-import { OH, top, PANELS, BATTS, paint as paintTop, draw as drawTop } from './overhead.js';
+import { OH, CEIL, top, PANELS, BATTS, paint as paintTop, draw as drawTop } from './overhead.js';
 import { plateKeys, screen } from './fms.js';
 const { clamp, RAD } = P, IVORY = [rgb(120, 122, 118), rgb(204, 206, 198), rgb(236, 238, 230)], HAZ = rgb(222, 170, 40), HORN = [rgb(70, 82, 92), rgb(112, 126, 136), rgb(150, 164, 172), rgb(190, 202, 206)], { SW, SH } = Q;
 export { OH, top };
@@ -25,7 +25,8 @@ export const HOT = [
 ].map(([id, x, y, w, h]) => ({ id, b: [x, y, w, h] }));
 export const boxOf = id => HOT.find(h => h.id === id)?.b;
 export const hit = (x, y) => HOT.filter(({ b }) => x >= b[0] && y >= b[1] && x < b[0] + b[2] && y < b[1] + b[3]).sort((m, n) => m.b[2] * m.b[3] - n.b[2] * n.b[3])[0];
-export const AREAS = { whole: [0, 0, W, H], overhead: [228, -OH, 904, OH], front: [18, 0, 1324, 760], captain: [52, 236, 416, 254], centre: [474, 236, 412, 254], shield: [256, 104, 848, 112], pedestal: [430, 550, 500, 435], mcdu: [436, 552, 138, 204] };
+export { CEIL };
+export const AREAS = { whole: [0, -236, W, H + 236], window: [0, -236, W, 350], overhead: [228, -OH, 904, CEIL], front: [18, -170, 1324, 930], captain: [52, 236, 416, 254], centre: [474, 236, 412, 254], shield: [256, 104, 848, 112], pedestal: [430, 550, 500, 435], mcdu: [436, 552, 138, 204] };
 
 const base = new Uint32Array(W * H), ring = (x, y, r) => { disc(x, y + 1, r + 2, M[1]); arc(x, y, r + 3, 0, 360, M[5]); }, mir = s => (x, w = 0) => s ? 1360 - x - w : x;
 const tall = (x, y) => { plate(x - 8, y - 8, SW + 16, SH + 16, 3.8); for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) screw(x - 5 + i * (SW + 9), y - 5 + j * (SH + 9)); box(x - 3, y - 3, SW + 6, SH + 6, M[0]); };
@@ -68,7 +69,7 @@ function yoke(a, x) {
 }
 const copy = ([x0, y0], [x1, y1]) => { for (let j = 0; j < SH; j++) px.copyWithin((y1 + j) * W + x1, (y0 + j) * W + x0, (y0 + j) * W + x0 + SW); };
 export function draw(a, ui) {
-  outside(a); post(); for (let x = 0; x < W; x++) { const t = Math.round(shieldTop(x)); for (let y = t; y < 126; y++) px[y * W + x] = base[y * W + x]; } px.set(base.subarray(126 * W), 126 * W);
+  outside(a, top); for (let x = 0; x < W; x++) { const t = Math.round(shieldTop(x)); for (let y = t; y < 126; y++) px[y * W + x] = base[y * W + x]; } px.set(base.subarray(126 * W), 126 * W);
   // a screen without its bus is black glass
   const tb = a.sys.tube, dc = a.sys.pw.dc, up = (k, f) => { if (tb[k] > 1.5) f(); else box(...DU[k], SW, SH, C.black); }; if (tb.pfd1 > 1.5) { Q.pfd(a, ...DU.pfd1); copy(DU.pfd1, DU.pfd2); } else for (const k of ['pfd1', 'pfd2']) box(...DU[k], SW, SH, C.black); up('mfd1', () => Q.mfd(a, ...DU.mfd1, ui.mode, ui.range, ui.page)); up('mfd2', () => Q.mfd(a, ...DU.mfd2, 'MAP', ui.range, null)); up('eicas', () => Q.eicas(a, ...DU.eicas)); if (dc) Q.iess(a, 486, 246); else box(486, 246, 76, 76, C.black);
   for (const [k, x] of [['mcdu1', 455], ['mcdu2', 805]]) if (tb[k] > 1.5) k === 'mcdu1' ? screen(a, x, 562) : Q.radio(a, x, 562); else box(x, 562, 100, 90, C.black); drawTop(a);
@@ -84,5 +85,6 @@ export function draw(a, ui) {
   const pk = a.park ? 802 : 850; box(457, pk, 16, 66, BLK); hazard(459, pk + 2, 12, 62); box(457, pk - 6, 16, 8, KNOB[0]); if (a.park) disc(484, 792, 3, C.red); const by = brakeY(a); box(533, by, 4, 870 - by, M[4]); poly([[522, by - 7], [548, by - 7], [546, by + 5], [524, by + 5]], IVORY[1]); box(523, by - 7, 24, 3, IVORY[2]);
   const ly = leverY(a.lever); for (const [i, x] of [[0, 616], [1, 676]]) { box(x - 5, ly, 10, 886 - ly, M[2]); box(x - 5, ly, 2, 886 - ly, M[5]); box(x - 27, ly - 9, 54, 20, IVORY[0]); box(x - 26, ly - 9, 52, 13, IVORY[1]); box(x - 26, ly - 9, 52, 4, IVORY[2]); tiny('A/T DISC', x + .5, ly - 1, BLK, 1); disc(x + (i ? 29 : -29), ly + 1, 3, KNOB[0]); }
   const fy = flapY(a.flapLever); box(811, Math.min(fy, 906), 4, 4, M[4]); poly([[799, fy - 7], [827, fy - 7], [825, fy + 6], [801, fy + 6]], IVORY[1]); box(800, fy - 7, 26, 3, IVORY[2]); for (const [x, v] of [[550, 0], [644, 0], [738, 0]]) { box(x - 3, 927 + v, 7, 12, KNOB[1]); box(x - 3, 927 + v, 7, 3, KNOB[2]); }
+  light(a, ui.over === false ? null : top);
   for (const b0 of ui.marks || (ui.sel ? [ui.selBox || boxOf(ui.sel)] : [])) { if (!b0) continue; const sky = b0[1] < 0, b = sky ? [b0[0], b0[1] + OH, b0[2], b0[3]] : b0; if (sky) { onto(top); clip(0, 0, W, OH); } const t = Math.floor(ui.now * 3) % 2, [x, y, w2, hh2] = [b[0] - 3 - t, b[1] - 3 - t, b[2] + 6 + t * 2, b[3] + 6 + t * 2], n = Math.max(3, Math.min(14, w2 / 3 | 0, hh2 / 3 | 0)), c = ui.good === false ? C.red : ui.good ? C.green : C.yel; for (const [X, Y, sx, sy] of [[x, y, 1, 1], [x + w2 - 1, y, -1, 1], [x, y + hh2 - 1, 1, -1], [x + w2 - 1, y + hh2 - 1, -1, -1]]) { box(sx > 0 ? X : X - n + 1, sy > 0 ? Y : Y - 1, n, 2, c); box(sx > 0 ? X : X - 1, sy > 0 ? Y : Y - n + 1, 2, n, c); } if (sky) { clip(); onto(); } }
 }

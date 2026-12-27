@@ -1,6 +1,8 @@
 // The page around the panel: looking, reading, flying, testing.
 import { W, H, px } from './gfx.js';
 import * as S from './sound.js';
+import * as Air from './world.js';
+import { spreads, TEXT as BT } from './book.js';
 import { ease, fine } from './touch.js';
 // one aircraft for each visit: the address says which, and the last one is remembered
 const ask0 = new URLSearchParams(location.search), PLANES = [['a320', 'A320'], ['b738', '737-800'], ['e190', 'E190'], ['f14', 'F-14A'], ['rio', 'F-14A RIO'], ['a29', 'A-29'], ['f5', 'F-5E'], ['m3', 'Mirage III']], memo = (() => { try { return localStorage.getItem('darkcockpit.plane'); } catch { return null; } })();
@@ -19,13 +21,15 @@ const btn = (label, f, on) => el('button', { type: 'button', className: on ? 'on
 // ---- picture
 const cv = $('#c'), g = cv.getContext('2d'), img = new ImageData(new Uint8ClampedArray(px.buffer), W, H), stage = $('#stage');
 N.paint(); const sky = new ImageData(new Uint8ClampedArray(N.top.buffer), W, N.OH);
+cv.height = N.OH + H; cv.style.height = cv.height + 'px';
 const cam = { x: 0, y: 0, k: 1, tx: 0, ty: 0, tk: 1, area: 'whole' }, calm = matchMedia('(prefers-reduced-motion: reduce)');
 const fitTo = ([x, y, w, h], pad = 14) => { const r = stage.getBoundingClientRect(), top = $('#areas').offsetHeight + 12, k = Math.min((r.width - pad * 2) / w, (r.height - pad - top) / h, 5); cam.tk = k; cam.tx = r.width / 2 - (x + w / 2) * k; cam.ty = (r.height + top - pad) / 2 - (y + h / 2) * k; if (!N.AREAS.overhead) cam.ty = Math.min(cam.ty, top + Math.max(0, (r.height - top - H * k) / 2)); if (calm.matches || !cam.ready) { cam.x = cam.tx; cam.y = cam.ty; cam.k = cam.tk; cam.ready = true; } };
 const look = area => { cam.area = area; fitTo(N.AREAS[area]); drawAreas(); };
 const spot = id => id === 'overhead' ? N.AREAS.overhead : ONE[id]?.b || N.boxOf(id), inside = (b, q, m = 20) => b[0] >= q[0] - m && b[1] >= q[1] - m && b[0] + b[2] <= q[0] + q[2] + m && b[1] + b[3] <= q[1] + q[3] + m;
 const homeOf = bs => ['mcdu', 'captain', 'centre', 'shield', 'pedestal', 'rpanel', 'lconsole', 'rconsole', 'front', 'overhead'].find(k => N.AREAS[k] && bs.every(b => inside(b, N.AREAS[k], k === 'mcdu' ? 8 : 20))) || 'whole', home = id => homeOf([spot(id)]);
 function drawAreas() { $('#areas').replaceChildren(...Object.keys(N.AREAS).map(k => btn(t(k), () => look(k), cam.area === k))); }
-function place() { cv.style.transform = `translate(${cam.x}px,${cam.y - N.OH * cam.k}px) scale(${cam.k})`; placePop(); const q = cam.k * devicePixelRatio, soft = q < 1.9 && Math.abs(q - 1) > .02 ? 'auto' : 'pixelated'; if (cv.style.imageRendering !== soft) cv.style.imageRendering = soft; }
+let jolt = [0, 0];
+function place() { cv.style.transform = `translate(${cam.x + jolt[0] * cam.k}px,${cam.y - (N.OH - jolt[1]) * cam.k}px) scale(${cam.k})`; placePop(); const q = cam.k * devicePixelRatio, soft = q < 1.9 && Math.abs(q - 1) > .02 ? 'auto' : 'pixelated'; if (cv.style.imageRendering !== soft) cv.style.imageRendering = soft; }
 new ResizeObserver(() => { cam.ready = false; cam.area ? fitTo(N.AREAS[cam.area]) : cam.ready = true; place(); }).observe(stage);
 
 // ---- pointing: click selects, drag moves the picture, wheel or pinch zooms
@@ -80,10 +84,13 @@ const ORDER = GROUPS.flatMap(q => q[2]);
 function choose(id, b, move = true) { ui.sel = id; ui.marks = null; ui.selBox = b || null; ui.good = undefined; if (move) look(home(id)); if (tab !== 'read') { tab = 'read'; tabs(); } render(); }
 function setScene(id, over) { leaveGuide(); a = P.scene(id, over); ui.page = null; ui.range = { takeoff: 20, final: 20, approach: 20, cruise: 80, cold: 20 }[id] || 40; frozen = false; rate = 1; closePop(); stick(0, 0); a.brakePedal = 0; }
 const soundBtn = () => { const b = btn(t('sound'), () => { S.set(!S.isOn()); store.set('sound', S.isOn() ? 'on' : 'off'); tabs(); }, S.isOn()); b.setAttribute('aria-pressed', S.isOn()); return b; };
-function tabs() { $('#tabs').replaceChildren(...['guide', 'read', 'fly', 'test'].map(k => { const b = btn(t(k), () => go(k), tab === k); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', tab === k); return b; })); $('#lang').replaceChildren(...['EN', 'PT'].map((s, i) => btn(s, () => { L = i; store.set('lang', i ? 'pt' : 'en'); all(); }, L === i)), soundBtn()); $('#planes').replaceChildren(...PLANES.map(([k, n]) => { const b = btn(n, () => { if (k !== PLANE) fly2(k); }, k === PLANE); b.setAttribute('aria-pressed', k === PLANE); return b; })); document.documentElement.lang = L ? 'pt-BR' : 'en'; $('#back').title = L ? 'Voltar à escolha do avião' : 'Back to the choice of aeroplane'; }
+function tabs() { $('#tabs').replaceChildren(...['guide', 'read', 'fly', 'test', 'book'].map(k => { const b = btn(t(k), () => go(k), tab === k); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', tab === k); return b; })); $('#lang').replaceChildren(...['EN', 'PT'].map((s, i) => btn(s, () => { L = i; store.set('lang', i ? 'pt' : 'en'); all(); }, L === i)), soundBtn()); $('#planes').replaceChildren(...PLANES.map(([k, n]) => { const b = btn(n, () => { if (k !== PLANE) fly2(k); }, k === PLANE); b.setAttribute('aria-pressed', k === PLANE); return b; })); document.documentElement.lang = L ? 'pt-BR' : 'en'; $('#back').title = L ? 'Voltar à escolha do avião' : 'Back to the choice of aeroplane'; }
 function leaveGuide() { if (G) { G = null; ui.marks = null; rate = 1; ui.good = undefined; } }
-function go(k) { if (tab === 'test') { quiz = null; frozen = false; if (solo) endSolo(); } if (k === 'fly' || k === 'test') { if (G) frozen = false; leaveGuide(); } if (G) frozen = k === 'read'; closePop(); tab = k; ui.sel = null; ui.marks = null; ui.good = undefined; tabs(); if (k === 'guide' && step()) { show(); if (G.done) ui.good = true; } render(); }
-function render() { lights = []; vals = []; nowBox = null; side.replaceChildren(...(tab === 'guide' ? guideView() : tab === 'read' ? readView() : tab === 'fly' ? flyView() : testView()).flat().filter(Boolean)); side.scrollTop = 0; tickUi(); }
+function go(k) { if (k === 'book') return openBook(); if (tab === 'test') { quiz = null; frozen = false; if (solo) endSolo(); } if (k === 'fly' || k === 'test') { if (G) frozen = false; leaveGuide(); } if (G) frozen = k === 'read'; closePop(); tab = k; ui.sel = null; ui.marks = null; ui.good = undefined; tabs(); if (k === 'guide' && step()) { show(); if (G.done) ui.good = true; } render(); }
+const air = (h, w) => { store.set('hour', h); store.set('weather', w); render(); }, clear = () => tab === 'guide' || tab === 'test' || !!G;
+function setAir() { const f = !clear(); Air.sky.hour = f && Air.HOURS.includes(store.get('hour')) ? store.get('hour') : 'day'; Air.sky.weather = f && Air.WEATHER.includes(store.get('weather')) ? store.get('weather') : 'fair'; Air.sky.calm = calm.matches; }
+const airView = () => [el('h3', {}, t('hourL')), el('div', { className: 'row' }, Air.HOURS.map(h => btn(t(h), () => air(h, Air.sky.weather), Air.sky.hour === h))), el('div', { className: 'row', style: 'margin-top:6px' }, Air.WEATHER.map(w => btn(t(w), () => air(Air.sky.hour, w), Air.sky.weather === w))), el('p', { className: 'hint note' }, t('skyNote'))];
+function render() { setAir(); lights = []; vals = []; nowBox = null; side.replaceChildren(...(tab === 'guide' ? guideView() : tab === 'read' ? readView() : tab === 'fly' ? flyView() : testView()).flat().filter(Boolean)); side.scrollTop = 0; tickUi(); }
 const rates = () => [1, 4, 8, 16].map(n => mirror('×' + n, () => { rate = n; }, () => rate === n));
 // the same instrument in the other aircraft
 const fly2 = (plane, read) => { store.set('plane', plane); location.search = '?plane=' + plane + (read ? '&read=' + read : ''); };
@@ -107,7 +114,7 @@ function flyView() {
   const ctl = (n, ...k) => el('div', { className: 'ctl' }, el('span', {}, n), el('div', { className: 'row' }, k.flat())), val = f => { const e = el('span', { className: 'val' }); vals.push([e, f]); return e; };
   const knobs = kit.knobs.map(([n, id, v, lo, hi]) => ctl(t(n), picks(id, ...lo), val(() => v(a)), picks(id, ...hi)));
   const fr = btn('', () => { frozen = !frozen; tickUi(); }); vals.push([fr, () => frozen ? t('resume') : t('freeze')]);
-  return [el('p', { className: 'hint' }, t('flyIntro'), narrow() ? ' ' + t('twice') : ''), el('h3', {}, t('situation')), el('div', { className: 'scenes' }, Object.keys(SCENE_NAMES).map(k => btn(SCENE_NAMES[k][0][L], () => { setScene(k); render(); }, a.id === k))), a.id && el('p', { className: 'note' }, SCENE_NAMES[a.id][1][L]), el('div', { className: 'row gap' }, fr, rates()), typing(), el('h3', {}, t('stick')), padBox(true), el('h3', {}, t('levers')), kit.levers.map(([n, ...q]) => ctl(t(n), picks(...q))), el('h3', {}, t('autopilot')), ctl('', taps(...kit.buttons)), knobs];
+  return [el('p', { className: 'hint' }, t('flyIntro'), narrow() ? ' ' + t('twice') : ''), el('h3', {}, t('situation')), el('div', { className: 'scenes' }, Object.keys(SCENE_NAMES).map(k => btn(SCENE_NAMES[k][0][L], () => { setScene(k); render(); }, a.id === k))), a.id && el('p', { className: 'note' }, SCENE_NAMES[a.id][1][L]), el('div', { className: 'row gap' }, fr, rates()), typing(), airView(), el('h3', {}, t('stick')), padBox(true), el('h3', {}, t('levers')), kit.levers.map(([n, ...q]) => ctl(t(n), picks(...q))), el('h3', {}, t('autopilot')), ctl('', taps(...kit.buttons)), knobs];
 }
 
 // ---- guide: one chapter at a time, one step at a time
@@ -187,6 +194,27 @@ function testView() {
 }
 function tickUi() { if (nowBox) { const s = WORDS[ui.sel].now(a)[L]; if (nowBox.textContent !== s) nowBox.textContent = s; } for (const [e, f] of lights) { const v = !!f(); if (e.classList.contains('on') !== v) { e.classList.toggle('on', v); e.setAttribute('aria-pressed', v); } } for (const [e, f] of vals) { const s = String(f()); if (e.textContent !== s) e.textContent = s; } }
 
+// ---- the pilot's book: it opens over everything, and the aeroplane waits
+let bookAt = 0, bookOpen = false, wasFrozen = false; const bookEl = $('#book'), LOG = () => { try { return JSON.parse(store.get('log')) || []; } catch { return []; } };
+const sister = PLANE === 'rio' ? await import('./f14/plane.js') : null;
+function openBook(at = bookAt) { if (!bookOpen) { wasFrozen = frozen; frozen = true; } bookOpen = true; bookAt = at; closePop(); S.click(); drawBook(); bookEl.hidden = false; bookEl.focus({ preventScroll: true }); if (narrow()) scrollTo(0, 0); }
+function closeBook() { if (!bookOpen) return; bookOpen = false; bookEl.hidden = true; frozen = wasFrozen; }
+function follow(q) {
+  closeBook(); if (q.read) { if (tab === 'test') { quiz = null; if (solo) endSolo(); } return choose(q.read); } if (q.course) { if (PLANE !== 'a29') { store.set('plane', 'a29'); location.search = '?plane=a29&course=1'; return; } return openChapter(CHAPTERS.find(c => c.id === kit.G.SCHOOL[0].id)); }
+  if (q.chapter) { if (tab === 'test') go('guide'); return openChapter(CHAPTERS.find(c => c.id === q.chapter)); } if (q.task) { go('test'); return startSolo(TASKS.find(k => k.id === q.task)); } if (q.sky) { store.set('hour', q.sky[0]); store.set('weather', q.sky[1]); go('fly'); setScene(q.scene); look(N.AREAS.window ? 'window' : 'front'); render(); }
+}
+const leaf = q => q.pic ? (() => { const e = el('canvas', { width: q.pic.w, height: q.pic.h, 'aria-hidden': 'true' }); e.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(q.pic.o.buffer), q.pic.w, q.pic.h), 0, 0); return e; })() : q.table ? el('table', {}, el('tbody', {}, q.table.map(([a0, b]) => el('tr', {}, el('th', { scope: 'row' }, a0), el('td', {}, String(b)))))) : q.dl ? el('dl', {}, q.dl.map(([a0, b]) => [el('dt', {}, a0), el('dd', {}, b)])) : q.list ? el('div', { className: 'card' }, el('h4', {}, q.name), el('p', {}, q.sum), el('ul', {}, q.list.map(s => { const c = el('input', { type: 'checkbox' }); return el('li', {}, el('label', {}, c, s)); })), el('div', { className: 'row' }, q.chapter && btn(BT.help[L] + ' ›', () => follow({ chapter: q.chapter })), btn(BT.alone[L] + ' ›', () => follow({ task: q.task })))) : q.links ? el('div', {}, el('h4', {}, q.h), el('p', { className: 'links' }, q.links.map(([s, to]) => btn(s, () => follow(to))))) : q.go ? el('div', { className: 'row' }, q.go.map(([s, to]) => btn(s + ' ›', () => follow(to)))) : q.h ? el('h4', {}, q.h) : q.small ? el('p', { className: 'small' }, q.small) : el('p', {}, q.p);
+function drawBook() {
+  const all = spreads(kit, L, { log: LOG(), sister }), n = all.length, i = Math.max(0, Math.min(n - 1, bookAt)), [, title, l, r] = all[i], turn = d => { bookAt = i + d; S.click(); drawBook(); }, page = (kids, num) => el('div', { className: 'page' }, kids, el('span', { className: 'folio' }, num)), menu = el('select', { 'aria-label': BT.contents[L] }, all.map((q, k) => el('option', { value: k, selected: k === i }, q[1]))); menu.addEventListener('change', () => { bookAt = +menu.value; drawBook(); });
+  const a0 = btn('‹ ' + BT.prev[L], () => turn(-1)), b = btn(BT.next[L] + ' ›', () => turn(1)); a0.disabled = i === 0; b.disabled = i === n - 1; bookEl.setAttribute('aria-label', BT.title[L]);
+  bookEl.replaceChildren(el('div', { className: 'binding' }, el('div', { className: 'cover' }, el('b', {}, BT.title[L]), el('span', {}, kit.name || 'Airbus A320'), menu, btn(BT.close[L], closeBook)), el('div', { className: 'open' }, page([el('h2', {}, title), ...l.map(leaf)], i * 2 + 1), page(r.map(leaf), i * 2 + 2)), el('div', { className: 'cover' }, a0, el('span', {}, `${i + 1}/${n}`), b)));
+}
+bookEl.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') closeBook(); else if (e.target.tagName !== 'SELECT' && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { bookAt += e.key === 'ArrowRight' ? 1 : -1; drawBook(); bookEl.focus(); } });
+// every landing is written down, whoever flew it by hand
+let flew = null; function landings() { const g = a.ground, v = flew; flew = { a, g, alt: a.alt, t: a.t, vs: v?.a === a && a.t > v.t ? (a.alt - v.alt) / (a.t - v.t) : 0 }; if (v?.a !== a || v.g || !g || a.over || PLANE === 'rio') return; hit = Math.min(1, Math.abs(v.vs) / 4); if (tab !== 'fly' && !solo && !G?.c.pad) return; const d = new Date(), l = LOG(); l.unshift({ d: `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`, n: PLANES.find(p => p[0] === PLANE)[1], f: Math.round(Math.abs(v.vs) * 196.85), k: Math.round(P.cas(a)) }); store.set('log', JSON.stringify(l.slice(0, 14))); }
+let hit = 0;
+function sway(dt) { hit = Math.max(0, hit - dt * 1.6); if (calm.matches || frozen || rate > 4) { if (jolt[0] || jolt[1]) { jolt = [0, 0]; place(); } return; } const [x, y] = Air.shake(a, a.t); const n = [x, y + Math.sin(hit * 26) * hit * 9].map(v => Math.round(v * 2) / 2); if (n[0] !== jolt[0] || n[1] !== jolt[1]) { jolt = n; place(); } }
+
 // ---- keys
 const held = new Set(), ARROWS = { ArrowLeft: 1, ArrowRight: 1, ArrowUp: 1, ArrowDown: 1 };
 let push = null; const keys = () => { a.demo = 0; push = [(held.has('ArrowRight') ? 1 : 0) - (held.has('ArrowLeft') ? 1 : 0), (held.has('ArrowDown') ? 1 : 0) - (held.has('ArrowUp') ? 1 : 0)]; };
@@ -200,12 +228,13 @@ let last = 0, due = 0, acc = 0; const callEl = $('#call');
 function frame(now) {
   requestAnimationFrame(frame); const dt = Math.min(.1, (now - last) / 1000 || 0); last = now; const m = 1 - Math.exp(-dt * 9); if (Math.abs(cam.tk - cam.k) + Math.abs(cam.tx - cam.x) + Math.abs(cam.ty - cam.y) > .01) { cam.k += (cam.tk - cam.k) * m; cam.x += (cam.tx - cam.x) * m; cam.y += (cam.ty - cam.y) * m; place(); }
   if (push) { stick(ease(a.stick.x, push[0], dt), ease(a.stick.y, push[1], dt)); if (!push[0] && !push[1] && !a.stick.x && !a.stick.y) push = null; }
-  if (!frozen) { acc += dt; if (a.demo && !pts.size) { a.stick.y = a.demo; if (a.floor) a.demo = 0, stick(0, 0); } while (acc > .0333) { acc -= .0333; for (let n = 0; n < rate; n++) { P.step(a, .0333); if (G && tab === 'guide') watch(.0333); if (solo) soloTick(.0333); } } }
+  if (!frozen) { acc += dt; if (a.demo && !pts.size) { a.stick.y = a.demo; if (a.floor) a.demo = 0, stick(0, 0); } while (acc > .0333) { acc -= .0333; for (let n = 0; n < rate; n++) { P.step(a, .0333); landings(); if (G && tab === 'guide') watch(.0333); if (solo) soloTick(.0333); } } }
   if (G?.done && tab === 'guide' && !step()?.opts && now - G.done > 1100) next();
-  due += dt; if (due < .032) return; due = 0; ui.now = now / 1000; ui.over = cam.y > 0 || cam.area === 'overhead'; S.hear(a, !frozen && (tab !== 'test' || !!solo)); N.draw(a, ui); g.putImageData(img, 0, N.OH); if (ui.over) g.putImageData(sky, 0, 0); const c = a.call && a.t - a.callT < 2.2 ? a.call : ''; if (callEl.textContent !== c) callEl.textContent = c; tickUi();
+  due += dt; if (due < .032) return; sway(due); due = 0; if (bookOpen) { S.hear(a, false); return; } ui.now = now / 1000; const strip = cam.y > 0 || cam.area === 'overhead'; ui.over = strip && cam.y > (N.OH - (N.CEIL ?? N.OH)) * cam.k; S.hear(a, !frozen && (tab !== 'test' || !!solo)); N.draw(a, ui); g.putImageData(img, 0, N.OH); if (strip) g.putImageData(sky, 0, 0); const c = a.call && a.t - a.callT < 2.2 ? a.call : ''; if (callEl.textContent !== c) callEl.textContent = c; tickUi();
 }
-function all() { tabs(); drawAreas(); render(); }
+function all() { tabs(); drawAreas(); render(); if (bookOpen) drawBook(); }
 S.set(store.get('sound') !== 'off'); for (const k of ['pointerdown', 'keydown']) addEventListener(k, S.wake, true); document.addEventListener('visibilitychange', () => S.rest(document.hidden));
 drawAreas(); all(); look('whole'); place(); requestAnimationFrame(frame);
 if (WORDS[ask0.get('read')]) choose(ask0.get('read')); if (ask0.get('read')) history.replaceState(null, '', '?plane=' + PLANE);
-window.cockpit = { S, PLANE, solo: id => { go('test'); startSolo(TASKS.find(k => k.id === id)); }, get run() { return solo; }, chapters: CHAPTERS, open: id => openChapter(CHAPTERS.find(c => c.id === id)), get guide() { return G; }, jump: i => { G.i = i - 1; next(); }, press, reach, CONTROLS, set rate(v) { rate = v; }, get a() { return a; }, ui, scene: setScene, choose, go, quiz: startQuiz, get q() { return quiz; }, look, set frozen(v) { frozen = v; }, cam };
+if (ask0.get('course') && kit.G.SCHOOL) { history.replaceState(null, '', '?plane=' + PLANE); openChapter(CHAPTERS.find(c => c.id === kit.G.SCHOOL[0].id)); }
+window.cockpit = { Air, air, book: openBook, closeBook,  S, PLANE, solo: id => { go('test'); startSolo(TASKS.find(k => k.id === id)); }, get run() { return solo; }, chapters: CHAPTERS, open: id => openChapter(CHAPTERS.find(c => c.id === id)), get guide() { return G; }, jump: i => { G.i = i - 1; next(); }, press, reach, CONTROLS, set rate(v) { rate = v; }, get a() { return a; }, ui, scene: setScene, choose, go, quiz: startQuiz, get q() { return quiz; }, look, set frozen(v) { frozen = v; }, cam };

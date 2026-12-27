@@ -1,5 +1,6 @@
 // The Super Tucano's front office: blue-grey metal, two tall colour screens, one lever for the engine, and the forest outside.
 import { W, H, px, C, rgb, onto, clip, box, rim, line, thick, arc, at, disc, poly, outline, text, tiny, dot, bayer } from '../gfx.js';
+import * as S from '../world.js';
 import { BLK, KNOB, seed, knob } from '../panel.js';
 import * as P from './plane.js';
 import * as Q from './screens.js';
@@ -75,15 +76,18 @@ const UF = Q.UFC;
 const SKYC = [[46, 104, 168], [78, 140, 194], [116, 172, 212], [156, 200, 222], [196, 222, 226], [228, 236, 228]].map(c => rgb(...c)), FOR = [[22, 52, 30], [30, 68, 36], [40, 84, 42], [56, 100, 50], [84, 122, 74], [122, 152, 118], [162, 186, 170]].map(c => rgb(...c)), RIV = [[112, 88, 56], [138, 112, 74], [166, 144, 104]].map(c => rgb(...c)), FLD = [[112, 124, 60], [136, 144, 74]].map(c => rgb(...c)), FOC = DEG * 57.2958;
 const puff = (u, v) => Math.sin(u * 1.7 + Math.sin(v * 2.3) * 1.4) * Math.sin(v * 3.1 + Math.sin(u * 1.1) * 1.7), river = x => 2600 + 1500 * Math.sin(x / 5200) + 420 * Math.sin(x / 1700);
 let SEEN = null;
+function after(a) { clip(0, 0, W, 400); S.below(SEEN, px); S.stars(px); S.runway({ len: P.LEN, half: P.HALF, papi: false }); S.glass(px); clip(); }
 export function outside(a) {
   LENS = null; const [ex, ey] = EYE, cs = Math.cos(a.bank * RAD), sn = Math.sin(a.bank * RAD), hi = clamp(P.altFt(a) / 30000, 0, 1), dip = Math.acos(6371000 / (6371000 + Math.max(1, a.alt))) / RAD, eye = a.alt + 2.6;
   if (!SEEN) { SEEN = []; for (let y = 0; y < 400; y += 2) for (let x = 0; x < W; x += 2) if (!(base[y * W + x] && base[y * W + x + 1] && base[(y + 1) * W + x] && base[(y + 1) * W + x + 1])) SEEN.push(y * W + x); }
   const kc = cs / DEG, ks = sn / DEG, tilt = a.pitch + dip, steep = .1 + hi * .1;
+  S.look(a, { ex: EYE[0], ey: EYE[1], deg: DEG, eye: a.alt + 2.6, day: SKYC, water: false, rows: 400, near: 1500 });
   for (const p of SEEN) { const x = p % W, y = (p - x) / W, i = x - ex, j = y - ey, e = i * ks - j * kc + tilt, u = i * kc + j * ks + a.hdg, b = bayer(x >> 1, y >> 1); let c;
-    if (e > 0) { const cl = e < 12 ? puff(u * .13, e * .34 + 1) + puff(u * .41 + 4, e * .9) * .5 : 0; c = cl > .8 && (cl - .8) * 4 > b ? SKYC[e < 3 ? 4 : 5] : SKYC[clamp(Math.floor(4.7 - e * steep + b), 0, 5)]; }
+    if (e > 0) c = S.above(u, e, b);
     else { const d = Math.min(120000, eye / Math.max(.0006, Math.tan(Math.min(80, dip - e) * RAD))), ur = u * RAD, X = a.x + d * Math.sin(ur), Y = a.y + d * Math.cos(ur), haze = clamp(Math.log2(d / 2500) * .95, 0, 4), k = 2 ** Math.max(2, Math.ceil(Math.log2(d / 46))), g = seed(Math.floor(X / k), Math.floor(Y / k)), near = Math.abs(Y) < 420 && X > -900 && X < 3400, rv = Math.abs(Y - river(X)) < 170 + 60 * Math.sin(X / 900);
       if (rv && d < 40000) c = haze > 2.6 ? FOR[clamp(Math.floor(haze + 2.6 + b), 0, 6)] : RIV[clamp(Math.floor(g * 1.4 + b * .8 + haze * .3), 0, 2)]; else if (near && d < 14000) c = haze + b > 2.4 ? FOR[5] : FLD[g + b > 1 ? 1 : 0]; else c = FOR[clamp(Math.floor(g * 2.3 + b * .9 + haze), 0, 6)]; } px[p] = px[p + 1] = px[p + W] = px[p + W + 1] = c; }
   if (Math.hypot(a.x - 1200, a.y) < 16 * NM) field(a);
+  after(a);
 }
 let LENS = null;
 function field(a) {
@@ -121,7 +125,7 @@ export function draw(a, ui) {
   // power lever, flaps, trim, speed brake
   { const y = a.pos === 'CUT' ? 975 : a.pos === 'ST' ? 966 : leverY(a.lever), x = 94; box(x - 4, Math.min(y, 900), 9, Math.abs(y - 900), KNOB[1]); poly([[x - 34, y - 10], [x + 14, y - 13], [x + 16, y + 9], [x - 34, y + 9]], DK[3]); box(x - 32, y - 9, 44, 3, DK[5]); for (let i = 0; i < 4; i++) disc(x - 26 + i * 10, y, 2.5, [C.red, KNOB[3], KNOB[2], TEAL][i]); } { const y = 846 + a.flapLever * 108; box(227, Math.min(y, 900), 5, Math.abs(y - 900), KNOB[1]); box(216, y - 7, 27, 14, WHT); box(216, y - 7, 27, 3, LG[1]); }
   disc(304, 852, 9, KNOB[1]); disc(304, 852, 6, KNOB[3]); { disc(334, 952, 6, DK[0]); arc(334, 952, 6, 0, 360, DK[5]); toggle(334, 952, a.spdSw ? 1 : -1); tiny('CLOSE', 334, 930, INK, 1); tiny('OPEN', 334, 972, INK, 1); } { const p = at(446, 866, 17, 60); thick(446, 866, p[0], p[1], INK); } knob(504, 860, 8, 40); disc(504, 890, 4, PW ? C.green : DK[0]);
-  knob(854, 868, 12, 0); knob(854, 936, 9, 0); for (let i = 0; i < 4; i++) knob(1010 + i % 2 * 54, 868 + (i / 2 | 0) * 56, 9, 20); but(1118, 850, 88, 40, 'PNL', q.test === 'PNL'); but(1118, 906, 88, 40, 'FIRE', q.test === 'FIRE'); stick(a); pointer(ui);
+  knob(854, 868, 12, 0); knob(854, 936, 9, 0); for (let i = 0; i < 4; i++) knob(1010 + i % 2 * 54, 868 + (i / 2 | 0) * 56, 9, 20); but(1118, 850, 88, 40, 'PNL', q.test === 'PNL'); but(1118, 906, 88, 40, 'FIRE', q.test === 'FIRE'); stick(a); pointer(a, ui);
 }
 // the glass takes a little light away, or the green would drown in the sky
 function tint() { for (let y = 16; y < 212; y++) { const c = y < 40 ? (40 - y) * .9 : 0, l = Math.ceil(566 + c), e = Math.floor(794 - c); for (let x = l; x < e; x++) { const i = y * W + x; if (base[i]) continue; const v = px[i]; px[i] = (0xff000000 | ((v & 255) * .5) | (((v >> 8 & 255) * .54) << 8) | (((v >> 16 & 255) * .58) << 16)) >>> 0; } } }
@@ -130,6 +134,7 @@ function stick(a) {
   poly([[X(-20), Y(812)], [X(22), Y(812)], [X(34), Y(826)], [X(30), Y(858)], [X(18), Y(876)], [X(16), Y(914)], [X(-14), Y(914)], [X(-16), Y(872)], [X(-32), Y(856)], [X(-32), Y(824)]], DK[2]); poly([[X(-18), Y(814)], [X(20), Y(814)], [X(30), Y(826)], [X(-28), Y(826)]], DK[4]); for (let i = 0; i < 5; i++) box(X(-12), Y(882 + i * 6), 26, 2, DK[1]);
   disc(X(1), Y(823), 7, DK[0]); disc(X(1), Y(822), 5, KNOB[1]); box(X(0), Y(817), 2, 10, KNOB[3]); box(X(-4), Y(821), 10, 2, KNOB[3]); disc(X(-20), Y(840), 6, DK[0]); disc(X(-20), Y(839), 4, RED); disc(X(20), Y(840), 6, DK[0]); disc(X(20), Y(839), 4, KNOB[2]); box(X(-8), Y(890), 18, 7, YEL); box(X(-5), Y(892), 12, 2, BLK);
 }
-function pointer(ui) {
+function pointer(a, ui) {
+  S.sunbeam(a, px, 180, 760, base); S.cabin(px, 0, W * H, { lit: P.main(a), glow: [.72, 1, .74], base });
   for (const b of ui.marks || (ui.sel ? [ui.selBox || boxOf(ui.sel)] : [])) { if (!b) continue; const t = Math.floor(ui.now * 3) % 2, x = b[0] - 3 - t, y = b[1] - 3 - t, w = b[2] + 6 + t * 2, h = b[3] + 6 + t * 2, n = Math.max(3, Math.min(14, w / 3 | 0, h / 3 | 0)), c = ui.good === false ? C.red : ui.good ? C.green : C.yel; for (const [X, Y, sx, sy] of [[x, y, 1, 1], [x + w - 1, y, -1, 1], [x, y + h - 1, 1, -1], [x + w - 1, y + h - 1, -1, -1]]) { box(sx > 0 ? X : X - n + 1, sy > 0 ? Y : Y - 1, n, 2, c); box(sx > 0 ? X : X - 1, sy > 0 ? Y : Y - n + 1, 2, n, c); } }
 }

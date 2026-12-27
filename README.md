@@ -30,7 +30,7 @@ or any key skips him, and he stays away if your system asks for less motion.
 
 ## What you can do
 
-- **Guide**: twelve chapters on the A320 and the 737, thirteen on the E190, fourteen in the front seat of the F-14, seventeen in the back, thirteen on the A-29,
+- **Guide**: twelve chapters on the A320 and the 737, thirteen on the E190, fourteen in the front seat of the F-14, seventeen in the back, twenty-four on the A-29 (eleven of them the course),
   fifteen on the F-5, sixteen on the Mirage. Each step marks a control in yellow, says what to
   do and why, waits for you, and checks the aeroplane itself. "Do it for me"
   shows the move when you are stuck.
@@ -45,6 +45,35 @@ or any key skips him, and he stays away if your system asks for less motion.
 - **Without help** (in Test): eight real jobs on each aeroplane, from waking the aeroplane to an
   engine fire. You get a list of what must be true, in any order that works, and
   nothing is marked. Finish with no hints to earn the tick.
+
+### Never flown? The course
+
+The A-29's guide opens with **Learn to fly**: eleven short lessons that expect nothing from you.
+What holds an aeroplane up, flying level, turning, climbing and descending, speed, the stall
+(on purpose, and out of it), taking off, the road around the runway, coming in, giving up a
+landing, and at last the whole circuit alone. You hold the stick; each step waits
+until the aeroplane really does what the words ask. The welcome page has a button straight to it.
+
+### The pilot's book
+
+![Drawings from the book: the four forces, a flying and a stalled wing, and the circuit around a runway](media/book.png)
+
+**Book** opens over any cockpit, and the aeroplane waits while you read. Speeds to remember,
+why it flies, what to look at, checklists you can tick, the circuit, the
+approach, night lamps, weather, rules of the pocket and a small glossary. The speeds and lists are read from
+the simulator itself, so the book and the aeroplane cannot disagree. A checklist opens its own
+guided chapter or the same job without help, and the pages on night and weather show the
+real thing from the cockpit. The last page is a logbook: it writes down the last landings by itself, yours and the automatic ones.
+
+### Hour and weather
+
+![Four windshields: an A320 at dusk under clouds, a 737 on a runway at night, an A-29 in the rain and an F-14 reaching the ship at dawn](media/sky.png)
+
+In **Fly** you choose dawn, day, dusk or night, and fair, cloudy, rain, storm or fog. The
+airliners have a windshield now. Outside there are towns that light up, runway
+lamps in their real colours, clouds and their shadows, rain on the glass; inside, sun that crosses the panel, dim light at night, and a
+seat that moves a little (not if your system asks for less motion). Only the view changes: wind, bumps and grip
+stay the same. The guide and the test are always on a clear day.
 
 ### The A320 guide
 
@@ -341,6 +370,9 @@ computers take the phone's own keyboard.
 `tools/touch.js` does the same for Fly and Test: it touches every control from the whole panel and opens
 120 questions. On a touch screen the first tap on something small comes closer and the second one uses it.
 
+`test/book.mjs` reads every spread of the book in both languages and all eight aeroplanes, and
+`test/sky.mjs` draws each cockpit at every hour and in every weather, looking for holes in the picture.
+
 `node tools/media.mjs` redraws the pictures above (needs ffmpeg).
 
 ## How true is it?
@@ -352,6 +384,10 @@ Layout, colours and limits follow the sources below. The aeroplane is a
 simplified model of an A320 with CFM56 engines at about 64 tonnes: speeds, fuel
 and thrust are close to real ones, but they are not performance data. The
 runway, the ILS and the waypoints are invented.
+
+The book's rules (three miles for each thousand feet, half the speed times ten, and so on) are common
+pilots' rules of thumb. Its speeds are this simulator's. The sizes and first-flight years are rounded public figures.
+Weather is a picture: there is no icing, no real gust and no slippery runway in it.
 
 Shorter than life: the APU starts in about 30 seconds, the inertial units align
 in 45 seconds (several minutes in reality), an engine starts in about 30.
@@ -367,7 +403,7 @@ normal braking so you can see it.
 
 Drawn but not working: cabin pressure, cargo, ventilation, wipers, oxygen masks,
 evacuation, flight control computers, radio panels, EXPED, and the ECAM pages
-PRES, STS and COND. Not there: ROSE VOR, weather, traffic, radio calls.
+PRES, STS and COND. Not there: ROSE VOR, weather radar, traffic, radio calls.
 Anti-ice lights its memo and nothing else.
 
 On the 737: the CDU knows one route, the same circuit, and checks what you type,

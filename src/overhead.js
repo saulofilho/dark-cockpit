@@ -1,6 +1,6 @@
 // The ceiling: every panel over the pilots' heads. Its own strip of pixels, laid above the main picture.
 import { W, C, rgb, onto, clip, box, rim, line, arc, at, thick, disc, text, tiny, dot, bayer } from './gfx.js';
-export const OH = 650; export const top = new Uint32Array(W * OH), base = new Uint32Array(W * OH);
+export const CEIL = 650, OH = CEIL + 236; export const top = new Uint32Array(W * OH), base = new Uint32Array(W * OH);
 export const M = [[20, 25, 31], [35, 45, 56], [50, 64, 78], [64, 82, 98], [80, 100, 116], [104, 122, 136], [140, 152, 160]].map(c => rgb(...c)), LAB = rgb(214, 220, 218), BLK = rgb(16, 18, 21), DIM = rgb(58, 62, 66), FLOW = rgb(92, 206, 128), GUARD = rgb(196, 40, 32), GUARD2 = rgb(120, 22, 20), KN = [rgb(52, 56, 60), rgb(150, 152, 146), rgb(206, 206, 196), rgb(238, 238, 228)];
 const seed = (x, y) => { let n = Math.imul(x * 374761393 + y * 668265263, 1274126177); n ^= n >>> 13; return ((Math.imul(n, 1103515245) >>> 16) & 255) / 255; };
 export const metal = (x, y, w, h, v) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const g = seed(x + i, y + j + 7000); dot(x + i, y + j, M[Math.max(0, Math.min(6, Math.floor(v - .4 * j / h + (g > .985 ? .7 : g < .012 ? -.8 : 0) + bayer(x + i, y + j))))]); } };
@@ -52,7 +52,7 @@ export function paint() {
 }
 export function knob(x, y, r, ang) { disc(x, y, r, KN[0]); disc(x, y - 1, r - 1, KN[1]); disc(x - 1, y - 2, r - 3, KN[2]); const p = at(x, y - 1, r - 1, ang), q = at(x, y - 1, -r + 3, ang); thick(q[0], q[1], p[0], p[1], BLK); }
 export function draw(a, ui) {
-  top.set(base); onto(top); clip(0, 0, W, OH); const s = a.sys, live = s.pw.dcEss;
+  top.set(base.subarray(0, W * CEIL)); onto(top); clip(0, 0, W, OH); const s = a.sys, live = s.pw.dcEss;
   for (const o of OV) { const v = o.light?.(a), { x, y } = o; if (o.kind === 'pb') { const [u, uc, d, dc] = v; if (d) { rim(x + 3, y + 12, 20, 8, live ? dc : DIM); tiny(d, x + 13.5, y + 14, live ? dc : DIM, 1); } else { rim(x + 3, y + 12, 20, 8, rgb(30, 33, 36)); } if (u && live) tiny(u, x + 13.5, y + 4, uc, 1); }
     else if (o.kind === 'fire') { const i = +o.key[4] - 1, out = s.firePb[i], hot = v && live; box(x + 5, y + 6, 52, 20, hot ? C.red : rgb(74, 26, 26)); if (out) { box(x + 5, y + 6, 52, 3, BLK); box(x + 5, y + 22, 52, 4, BLK); } text('FIRE', x + 31, y + 11, hot ? C.white : rgb(130, 60, 56), 1); tiny('PUSH', x + 31, y + 19, hot ? C.white : rgb(130, 60, 56), 1); }
     else if (o.kind === 'knob') knob(x, y, 12, v); else if (o.kind === 'sw') { const n = o.pos.length, q = n === 2 ? (v ? -8 : 8) : 8 - v * 8; box(x - 2, Math.min(y, y + q), 5, Math.abs(q) + 1, KN[1]); box(x - 5, y + q - 3, 10, 7, KN[2]); box(x - 5, y + q - 3, 10, 2, KN[3]); } }

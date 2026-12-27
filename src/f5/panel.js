@@ -1,5 +1,6 @@
 // The Tiger's front office: pale grey-green walls, black clocks in pairs, a black sight on top, and farmland outside.
 import { W, H, px, C, rgb, onto, clip, box, rim, line, thick, arc, at, disc, poly, outline, text, tiny, dot, bayer } from '../gfx.js';
+import * as S from '../world.js';
 import { BLK, KNOB, seed, knob } from '../panel.js';
 import * as P from './plane.js';
 import * as Q from './screens.js';
@@ -69,16 +70,19 @@ export const paint = () => {
 const SKYC = [[34, 78, 148], [66, 118, 180], [108, 158, 204], [152, 192, 218], [196, 218, 224], [230, 236, 228]].map(c => rgb(...c)), FLD = [[70, 96, 44], [96, 122, 54], [128, 142, 64], [160, 152, 78], [188, 168, 96], [112, 86, 58], [56, 80, 42]].map(c => rgb(...c)), FAR = [[104, 130, 110], [134, 158, 146], [166, 186, 180]].map(c => rgb(...c)), LAG = [[44, 82, 112], [66, 108, 136], [110, 148, 164]].map(c => rgb(...c)), FOC = DEG * 57.2958;
 const puff = (u, v) => Math.sin(u * 1.7 + Math.sin(v * 2.3) * 1.4) * Math.sin(v * 3.1 + Math.sin(u * 1.1) * 1.7), lagoon = (X, Y) => Y < -7000 + 1400 * Math.sin(X / 7000) && Y > -21000 + 2600 * Math.sin(X / 9000 + 1);
 let SEEN = null, LENS = null;
+function after(a) { clip(0, 0, W, 480); S.below(SEEN, px); S.stars(px); S.runway({ len: P.LEN, half: P.HALF, papi: false }); S.glass(px); clip(); }
 export function outside(a) {
   LENS = null; const [ex, ey] = EYE, cs = Math.cos(a.bank * RAD), sn = Math.sin(a.bank * RAD), hi = clamp(P.altFt(a) / 45000, 0, 1), dip = Math.acos(6371000 / (6371000 + Math.max(1, a.alt))) / RAD, eye = a.alt + 2.4;
   if (!SEEN) { SEEN = []; for (let y = 0; y < 480; y += 2) for (let x = 0; x < W; x += 2) if (!(base[y * W + x] && base[y * W + x + 1] && base[(y + 1) * W + x] && base[(y + 1) * W + x + 1])) SEEN.push(y * W + x); }
   const kc = cs / DEG, ks = sn / DEG, tilt = a.pitch + dip, steep = .1 + hi * .16;
+  S.look(a, { ex: EYE[0], ey: EYE[1], deg: DEG, eye: a.alt + 2.4, day: SKYC, water: false, rows: 480, near: 1500 });
   for (const p of SEEN) { const x = p % W, y = (p - x) / W, i = x - ex, j = y - ey, e = i * ks - j * kc + tilt, u = i * kc + j * ks + a.hdg, b = bayer(x >> 1, y >> 1); let c;
-    if (e > 0) { const cl = e < 11 ? puff(u * .11, e * .3 + 2) + puff(u * .37 + 4, e * .8) * .5 : 0; c = cl > .85 && (cl - .85) * 4 > b ? SKYC[e < 3 ? 4 : 5] : SKYC[clamp(Math.floor(4.7 - e * steep - hi * 1.2 + b), 0, 5)]; }
+    if (e > 0) c = S.above(u, e, b);
     else { const d = Math.min(160000, eye / Math.max(.0005, Math.tan(Math.min(80, dip - e) * RAD))), ur = u * RAD, X = a.x + d * Math.sin(ur), Y = a.y + d * Math.cos(ur), haze = Math.log2(d / 9000) * .8, near = Math.abs(Y) < 450 && X > -900 && X < 3700;
       if (lagoon(X, Y)) c = LAG[clamp(Math.floor(haze * .7 + b), 0, 2)]; else if (haze + b > 1.6) c = FAR[clamp(Math.floor(haze - 1 + b), 0, 2)]; else if (near) c = FLD[seed(X >> 3, Y >> 3) + b > 1.1 ? 1 : 0];
       else { const k = d > 26000 ? 4 : d > 9000 ? 2 : 1, U = X / 620, V = Y / 480 + Math.floor(U) * .37, f = seed(Math.floor(U / k), Math.floor(V / k)), edge = d < 7000 && (U - Math.floor(U) < .025 || V - Math.floor(V) < .03), row = d < 2600 && Math.floor(X / 14) % 2; c = edge ? FLD[6] : f * 7 % 1 + b * .5 > 1.2 ? FLD[clamp(Math.floor(f * 6) + 1, 0, 6)] : FLD[Math.max(0, Math.floor(f * 6) - (row ? 1 : 0))]; } } px[p] = px[p + 1] = px[p + W] = px[p + W + 1] = c; }
   if (Math.hypot(a.x - 1300, a.y) < 18 * NM) field(a);
+  after(a);
 }
 function field(a) {
   const [ex, ey] = EYE, cs = Math.cos(a.bank * RAD), sn = Math.sin(a.bank * RAD), hr = a.hdg * RAD, pt = a.pitch * RAD, eye = a.alt + 2.4, cam = ([X, Y, Z]) => { const dx = X - a.x, dy = Y - a.y, f = dx * Math.sin(hr) + dy * Math.cos(hr), r = dx * Math.cos(hr) - dy * Math.sin(hr), z = Z - eye; return [f * Math.cos(pt) + z * Math.sin(pt), r, z * Math.cos(pt) - f * Math.sin(pt)]; };
@@ -119,13 +123,14 @@ export function draw(a, ui) {
   { const y = { 'EMER UP': 916, 'THUMB SW': 941, FULL: 968 }[a.flapLever]; box(208, y - 5, 19, 11, WHT); rim(208, y - 5, 19, 11, DK[0]); } [306, 364].forEach((x, i) => { const l = q.crank[i] > 0; disc(x, 852, 14, DK[0]); disc(x, 851, 12, l ? KNOB[3] : KNOB[1]); tiny('START', x + .5, 849, BLK, 1); if (l) tiny(Math.ceil(q.crank[i]) + ' S', x + .5, 872, YEL, 1); if (a.shut[i]) { box(x - 12, 922, 24, 12, RED); toggle(x, 954, 1); tiny('CLOSED', x + .5, 972, C.amber, 1); } else { box(x - 12, 922, 24, 44, RED); rim(x - 12, 922, 24, 44, DK[0]); for (let k = 0; k < 4; k++) box(x - 8, 930 + k * 9, 16, 2, rgb(118, 20, 18)); } });
   toggle(439, 942, a.spdSw ? 1 : -1); { const y = 924 + P.THUMB.indexOf(a.thumb) * 19; box(494, y - 5, 15, 11, WHT); rim(494, y - 5, 15, 11, DK[0]); }
   { const p = at(850, 852, 16, 60); thick(850, 852, p[0], p[1], INK); } knob(986, 944, 11, a.crs); knob(1060, 944, 11, a.hdgBug); tiny(String(Math.round(P.hdg360(a.crs)) % 360).padStart(3, '0'), 986, 966, INK, 1); tiny(String(Math.round(P.hdg360(a.hdgBug)) % 360).padStart(3, '0'), 1060, 966, INK, 1); disc(1196, 896, 12, DK[0]); disc(1196, 895, 10, q.test ? C.amber : KNOB[1]); tiny('TEST', 1196.5, 893, BLK, 1); { const y = 616 - q.canopy * 118; box(1275, y - 7, 30, 15, YEL); rim(1275, y - 7, 30, 15, BLK); for (let i = 0; i < 5; i++) line(1277 + i * 6, y + 6, 1283 + i * 6, y - 5, BLK); }
-  stick(a); pointer(ui);
+  stick(a); pointer(a, ui);
 }
 function stick(a) {
   const dx = a.stick.x * 14, dy = a.stick.y * 7, X = v => 680 + v + dx, Y = v => v + dy; for (let y = 934; y < H; y++) { const w = 26 + (y - 934) * .5; box(680 - w + dx * .3, y, w * 2, 1, y % 5 < 2 ? DK[1] : DK[2]); } poly([[X(-8), Y(904)], [X(8), Y(904)], [687 + dx * .4, 960], [673 + dx * .4, 960]], KNOB[0]);
   poly([[X(-22), Y(812)], [X(16), Y(810)], [X(28), Y(822)], [X(24), Y(846)], [X(14), Y(866)], [X(13), Y(914)], [X(-13), Y(914)], [X(-14), Y(866)], [X(-26), Y(846)], [X(-28), Y(822)]], DK[2]); poly([[X(-20), Y(813)], [X(14), Y(812)], [X(24), Y(822)], [X(-24), Y(823)]], DK[4]); for (let i = 0; i < 6; i++) box(X(-10), Y(872 + i * 6), 21, 2, DK[1]);
   disc(X(1), Y(822), 7, DK[0]); disc(X(1), Y(821), 5, KNOB[1]); box(X(0), Y(816), 2, 10, KNOB[3]); box(X(-4), Y(820), 10, 2, KNOB[3]); disc(X(-18), Y(836), 6, DK[0]); disc(X(-18), Y(835), 4, RED); disc(X(17), Y(838), 5, DK[0]); disc(X(17), Y(837), 3, KNOB[2]); box(X(-9), Y(896), 18, 9, DK[0]); tiny('NWS', X(.5), Y(898), INK, 1);
 }
-function pointer(ui) {
+function pointer(a, ui) {
+  S.sunbeam(a, px, 180, 760, base); S.cabin(px, 0, W * H, { lit: P.ac(a), glow: [1, .52, .38], base });
   for (const b of ui.marks || (ui.sel ? [ui.selBox || boxOf(ui.sel)] : [])) { if (!b) continue; const t = Math.floor(ui.now * 3) % 2, x = b[0] - 3 - t, y = b[1] - 3 - t, w = b[2] + 6 + t * 2, h = b[3] + 6 + t * 2, n = Math.max(3, Math.min(14, w / 3 | 0, h / 3 | 0)), c = ui.good === false ? C.red : ui.good ? C.green : C.yel; for (const [X, Y, sx, sy] of [[x, y, 1, 1], [x + w - 1, y, -1, 1], [x, y + h - 1, 1, -1], [x + w - 1, y + h - 1, -1, -1]]) { box(sx > 0 ? X : X - n + 1, sy > 0 ? Y : Y - 1, n, 2, c); box(sx > 0 ? X : X - 1, sy > 0 ? Y : Y - n + 1, 2, n, c); } }
 }

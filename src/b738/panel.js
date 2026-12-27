@@ -1,9 +1,9 @@
 // The 737's metal: painted once, then the moving parts and the tubes laid on top every frame.
 import { W, H, px, C, rgb, onto, clip, box, rim, line, thick, arc, at, disc, poly, outline, text, tiny, dot, bayer } from '../gfx.js';
-import { M, LAB, LIT, BLK, KNOB, tone, seed, metal, screw, plate, tube, knob, outside, post, shieldTop } from '../panel.js';
+import { M, LAB, LIT, BLK, KNOB, tone, seed, metal, screw, plate, tube, knob, outside, light, shieldTop } from '../panel.js';
 import * as P from './plane.js';
 import * as Q from './screens.js';
-import { OH, top, PANELS, paint as paintTop, draw as drawTop } from './overhead.js';
+import { OH, CEIL, top, PANELS, paint as paintTop, draw as drawTop } from './overhead.js';
 import { lit, power } from './systems.js';
 import { plateKeys } from './fmc.js';
 const { clamp, RAD } = P, IVORY = [rgb(120, 116, 100), rgb(196, 190, 168), rgb(228, 224, 204)];
@@ -25,7 +25,8 @@ export const HOT = [
 ].map(([id, x, y, w, h]) => ({ id, b: [x, y, w, h] }));
 export const boxOf = id => HOT.find(h => h.id === id)?.b;
 export const hit = (x, y) => HOT.filter(({ b }) => x >= b[0] && y >= b[1] && x < b[0] + b[2] && y < b[1] + b[3]).sort((m, n) => m.b[2] * m.b[3] - n.b[2] * n.b[3])[0];
-export const AREAS = { whole: [0, 0, W, H], overhead: [228, -OH, 904, OH], front: [30, 0, 890, 780], captain: [40, 222, 440, 316], centre: [480, 222, 410, 316], shield: [222, 104, 916, 112], pedestal: [430, 548, 500, 437], mcdu: [436, 552, 138, 212] };
+export { CEIL };
+export const AREAS = { whole: [0, -236, W, H + 236], window: [0, -236, W, 350], overhead: [228, -OH, 904, CEIL], front: [30, -170, 890, 950], captain: [40, 222, 440, 316], centre: [480, 222, 410, 316], shield: [222, 104, 916, 112], pedestal: [430, 548, 500, 437], mcdu: [436, 552, 138, 212] };
 
 const base = new Uint32Array(W * H), win = (x, y, w, h = 12) => { box(x, y, w, h, BLK); rim(x - 1, y - 1, w + 2, h + 2, M[1]); }, ring = (x, y, r) => { disc(x, y + 1, r + 2, M[1]); arc(x, y, r + 3, 0, 360, M[5]); };
 export const paint = () => {
@@ -62,7 +63,7 @@ function yoke(a, x) {
   for (const s of [-1, 1]) { quad([[0, -8], [s * 62, 2], [s * 74, -8], [s * 74, 14], [s * 58, 20], [0, 14]], M[0]); quad([[0, -8], [s * 62, 2], [s * 62, 5], [0, -4]], M[2]); quad([[s * 62, 8], [s * 84, 0], [s * 79, -62], [s * 65, -62]], M[1]); quad([[s * 64, 2], [s * 70, 0], [s * 69, -58], [s * 67, -58]], M[4]); quad([[s * 60, -62], [s * 82, -66], [s * 80, -84], [s * 62, -80]], M[1]); } quad([[-17, -18], [17, -18], [20, 20], [-20, 20]], M[1]); quad([[-12, -13], [12, -13], [14, 13], [-14, 13]], rgb(214, 210, 192)); const c = r(0, -3); tiny('737', c[0], c[1], BLK, 1); const b = r(-76, -76), d = r(-66, -76); disc(b[0], b[1], 2, C.red); box(d[0] - 1, d[1] - 4, 4, 8, KNOB[2]);
 }
 export function draw(a, ui) {
-  outside(a); post(); for (let x = 0; x < W; x++) { const t = Math.round(shieldTop(x)); for (let y = t; y < 126; y++) px[y * W + x] = base[y * W + x]; } px.set(base.subarray(126 * W), 126 * W);
+  outside(a, top); for (let x = 0; x < W; x++) { const t = Math.round(shieldTop(x)); for (let y = t; y < 126; y++) px[y * W + x] = base[y * W + x]; } px.set(base.subarray(126 * W), 126 * W);
   const tb = a.sys.tube, dc = a.sys.pw.dc, up = (k, f) => { if (tb[k] > 1.5) f(); else if (DU[k]) box(...DU[k], 200, 200, C.black); }; Q.pfd(a, ...DU.pfd1); up('pfd2', () => copy(DU.pfd1, DU.pfd2)); up('pfd1', () => {}); Q.nd(a, ...DU.nd1, ui.mode, ui.range); up('nd2', () => copy(DU.nd1, DU.nd2)); up('nd1', () => {}); up('eng', () => Q.eng(a, ...DU.eng)); up('low', () => Q.lower(a, ...DU.low, ui.page)); if (dc) Q.isfd(a, 494, 322); Q.rmi(a, 533, 445); if (tb.cdu1 > 1.5) Q.cdu(a, 449, 565); if (tb.cdu2 > 1.5) Q.cdu(a, 799, 565); drawTop(a, ui); if (a.fms.exec && tb.cdu1 > 1.5) box(441 + 105, 565 + 101, 17, 2, C.white);
   const f = a.mcp, w = a.warn, blink = a.t * 2 % 1 < .6, test = a.sys.test === 'fire', fire = dc && (a.fire.some(Boolean) || test), recall = a.t - a.recallT < 1.5 && dc, mcp = a.sys.pw.stby, T = P.targetSpeed(a), num = (s, x, right) => mcp && text(s, x, 133, C.white, right ? 2 : 1);
   for (const s of [0, 1]) { const X = (x, w = 0) => s ? 1360 - x - w : x; tag(X(233, 28), 143, 28, 42, '', fire && a.bell || fire, C.red); tiny('FIRE', X(247), 156, fire ? C.white : M[2], 1); tiny('WARN', X(247), 164, fire ? C.white : M[2], 1); tag(X(265, 28), 143, 28, 42, '', !a.ack, C.amber); tiny('MASTER', X(279), 156, a.ack ? M[2] : BLK, 1); tiny('CAUT', X(279), 164, a.ack ? M[2] : BLK, 1); const lit6 = a.six.length && (!a.ack || ui.recall); (s ? ['ANTI-ICE', 'HYD', 'DOORS', 'ENG', 'OVERHEAD', 'AIR COND'] : ['FLT CONT', 'IRS', 'FUEL', 'ELEC', 'APU', 'OVHT']).forEach((l, i) => { const on = recall || a.six.includes(l) && (!a.ack || lit6); tiny(l, X(298, 58) + (i > 2 ? 42 : 13), 147 + (i % 3) * 13, on ? C.amber : M[2], 1); });
@@ -84,6 +85,7 @@ export function draw(a, ui) {
   a.eng.forEach((e, i) => { const x = i ? 687 : 643, y = e.on ? 890 : 908, hot = a.fire[i]; poly([[x + 3 - 9, y - 5], [x + 3 + 9, y - 5], [x + 3 + 7, y + 6], [x + 3 - 7, y + 6]], hot ? C.red : IVORY[1]); text(i + 1, x + 4, y - 3, hot ? C.white : BLK, 1); }); const fy = flapY(a.flapLever); poly([[808, fy - 6], [832, fy - 5], [832, fy + 5], [808, fy + 6]], IVORY[1]); box(809, fy - 6, 22, 2, IVORY[2]); disc(751, 792, 4, KNOB[1]);
   disc(525, 950, 4, a.park && dc ? C.red : rgb(60, 16, 14)); const pk = a.park ? 962 : 970; box(514, pk, 22, 6, IVORY[1]); box(514, pk, 22, 2, IVORY[2]); [[622, 0, '1'], [680, 2, 'APU'], [738, 1, '2']].forEach(([x, i, l]) => { const hot = dc && (a.fire[i] || test), out = a.pulled[i], y = out ? 962 : 954; box(x - 14, y - 8, 28, 15, hot && blink ? C.red : rgb(150, 26, 20)); box(x - 14, y - 8, 28, 3, rgb(220, 70, 54)); text(l, x, y - 3, C.white, 1); if (out && a.shot) tiny('DISCH', x, 942, C.amber, 1); });
   disc(782, 956, 6, M[1]); disc(782, 956, 5, KNOB[1]); disc(782, 956 + (test ? -4 : 0), 3, KNOB[3] || KNOB[2]); tiny('TEST', 782, 967, LAB, 1);
+  light(a, ui.over === false ? null : top);
   for (const b0 of ui.marks || (ui.sel ? [ui.selBox || boxOf(ui.sel)] : [])) { if (!b0) continue; const sky = b0[1] < 0, b = sky ? [b0[0], b0[1] + OH, b0[2], b0[3]] : b0; if (sky) { onto(top); clip(0, 0, W, OH); } const t = Math.floor(ui.now * 3) % 2, [x, y, w2, hh] = [b[0] - 3 - t, b[1] - 3 - t, b[2] + 6 + t * 2, b[3] + 6 + t * 2], n = Math.max(3, Math.min(14, w2 / 3 | 0, hh / 3 | 0)), c = ui.good === false ? C.red : ui.good ? C.green : C.yel; for (const [X, Y, sx, sy] of [[x, y, 1, 1], [x + w2 - 1, y, -1, 1], [x, y + hh - 1, 1, -1], [x + w2 - 1, y + hh - 1, -1, -1]]) { box(sx > 0 ? X : X - n + 1, sy > 0 ? Y : Y - 1, n, 2, c); box(sx > 0 ? X : X - 1, sy > 0 ? Y : Y - n + 1, 2, n, c); } if (sky) { clip(); onto(); } }
 }
 const copy = ([x0, y0], [x1, y1]) => { for (let j = 0; j < 200; j++) px.copyWithin((y1 + j) * W + x1, (y0 + j) * W + x0, (y0 + j) * W + x0 + 200); };
