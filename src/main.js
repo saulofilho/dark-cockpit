@@ -5,6 +5,7 @@ import * as Air from './world.js';
 import { blow, report } from './gusts.js';
 import { spreads, TEXT as BT } from './book.js';
 import { ease, fine } from './touch.js';
+import * as D from './debrief.js';
 // one aircraft for each visit: the address says which, and the last one is remembered
 const ask0 = new URLSearchParams(location.search), PLANES = [['a320', 'A320'], ['b738', '737-800'], ['e190', 'E190'], ['f14', 'F-14A'], ['rio', 'F-14A RIO'], ['a29', 'A-29'], ['f5', 'F-5E'], ['m3', 'Mirage III']], memo = (() => { try { return localStorage.getItem('darkcockpit.plane'); } catch { return null; } })();
 const PLANE = [ask0.get('plane'), memo].find(k => PLANES.some(p => p[0] === k)) || 'a320', kit = (await (PLANE === 'b738' ? import('./b738/kit.js') : PLANE === 'e190' ? import('./e190/kit.js') : PLANE === 'f14' ? import('./f14/kit.js') : PLANE === 'a29' ? import('./a29/kit.js') : PLANE === 'f5' ? import('./f5/kit.js') : PLANE === 'm3' ? import('./m3/kit.js') : PLANE === 'rio' ? import('./rio/kit.js') : import('./a320.js'))).default;
@@ -117,7 +118,7 @@ function flyView() {
   const ctl = (n, ...k) => el('div', { className: 'ctl' }, el('span', {}, n), el('div', { className: 'row' }, k.flat())), val = f => { const e = el('span', { className: 'val' }); vals.push([e, f]); return e; };
   const knobs = kit.knobs.map(([n, id, v, lo, hi]) => ctl(t(n), picks(id, ...lo), val(() => v(a)), picks(id, ...hi)));
   const fr = btn('', () => { frozen = !frozen; tickUi(); }); vals.push([fr, () => frozen ? t('resume') : t('freeze')]);
-  return [el('p', { className: 'hint' }, t('flyIntro'), narrow() ? ' ' + t('twice') : ''), el('h3', {}, t('situation')), el('div', { className: 'scenes' }, Object.keys(SCENE_NAMES).map(k => btn(SCENE_NAMES[k][0][L], () => { setScene(k); render(); }, a.id === k))), a.id && el('p', { className: 'note' }, SCENE_NAMES[a.id][1][L]), el('div', { className: 'row gap' }, fr, rates()), typing(), airView(), el('h3', {}, t('stick')), padBox(true), el('h3', {}, t('levers')), kit.levers.map(([n, ...q]) => ctl(t(n), picks(...q))), el('h3', {}, t('autopilot')), ctl('', taps(...kit.buttons)), knobs];
+  return [toldView(), el('p', { className: 'hint' }, t('flyIntro'), narrow() ? ' ' + t('twice') : ''), el('h3', {}, t('situation')), el('div', { className: 'scenes' }, Object.keys(SCENE_NAMES).map(k => btn(SCENE_NAMES[k][0][L], () => { setScene(k); render(); }, a.id === k))), a.id && el('p', { className: 'note' }, SCENE_NAMES[a.id][1][L]), el('div', { className: 'row gap' }, fr, rates()), typing(), airView(), el('h3', {}, t('stick')), padBox(true), el('h3', {}, t('levers')), kit.levers.map(([n, ...q]) => ctl(t(n), picks(...q))), el('h3', {}, t('autopilot')), ctl('', taps(...kit.buttons)), knobs];
 }
 
 // ---- guide: one chapter at a time, one step at a time
@@ -221,6 +222,12 @@ function drawBook() {
 bookEl.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') closeBook(); else if (e.target.tagName !== 'SELECT' && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { bookAt += e.key === 'ArrowRight' ? 1 : -1; drawBook(); bookEl.focus(); } });
 // every landing is written down, whoever flew it by hand
 let flew = null; function landings() { const g = a.ground, v = flew; flew = { a, g, alt: a.alt, t: a.t, vs: v?.a === a && a.t > v.t ? (a.alt - v.alt) / (a.t - v.t) : 0 }; if (v?.a !== a || v.g || !g || a.over || PLANE === 'rio') return; hit = Math.min(1, Math.abs(v.vs) / 4); if (tab !== 'fly' && !solo && !G?.c.pad) return; const d = new Date(), l = LOG(); l.unshift({ d: `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`, n: PLANES.find(p => p[0] === PLANE)[1], f: Math.round(Math.abs(v.vs) * 196.85), k: Math.round(P.cas(a)), w: Air.sky.weather }); store.set('log', JSON.stringify(l.slice(0, 14))); }
+// when a landing in Fly is over, the panel explains it. Rolling again, or another situation, puts it away
+let told = null, note = null; function explain() { if (PLANE === 'rio') return; note ||= D.recorder(PLANE, P); const q = note(a); if (q && tab === 'fly' && !G && !solo) { told = { q, a }; a.brakePedal = 0; stick(0, 0); render(); settleTop(); } }
+function toldView() {
+  if (told?.a !== a) return null; const { q } = told, v = D.judge(q, P), n = q.scene; return el('section', { className: 'told', 'aria-label': t('toldL') }, el('h3', {}, t('toldL')), q.path.length > 5 && leaf({ pic: D.draw(q, P, L) }), q.path.length > 5 && el('p', { className: 'hint' }, t('toldKey')),
+    el('dl', {}, v.rows.flatMap(([k, m, s]) => [el('dt', {}, el('i', { className: 'm' + m }, ['●', '◐', '○'][m]), k[L]), el('dd', {}, s[L])])), el('p', { className: 'verdict ' + (v.good ? 'good' : '') }, el('b', {}, t(v.good ? 'toldGood' : 'toldNext')), el('span', {}, v.tip[L])), el('div', { className: 'row' }, n && btn(t('toldAgain'), () => { setScene(n); render(); }), btn(t('toldClose'), () => { told = null; render(); })));
+}
 let hit = 0;
 function sway(dt) { hit = Math.max(0, hit - dt * 1.6); if (calm.matches || frozen || rate > 4) { if (jolt[0] || jolt[1]) { jolt = [0, 0]; place(); } return; } const [x, y] = Air.shake(a, a.t); const n = [x, y + Math.sin(hit * 26) * hit * 9].map(v => Math.round(v * 2) / 2); if (n[0] !== jolt[0] || n[1] !== jolt[1]) { jolt = n; place(); } }
 
@@ -237,7 +244,7 @@ let last = 0, due = 0, acc = 0; const callEl = $('#call');
 function frame(now) {
   requestAnimationFrame(frame); const dt = Math.min(.1, (now - last) / 1000 || 0); last = now; const m = 1 - Math.exp(-dt * 9); if (Math.abs(cam.tk - cam.k) + Math.abs(cam.tx - cam.x) + Math.abs(cam.ty - cam.y) > .01) { cam.k += (cam.tk - cam.k) * m; cam.x += (cam.tx - cam.x) * m; cam.y += (cam.ty - cam.y) * m; place(); }
   if (push) { stick(ease(a.stick.x, push[0], dt), ease(a.stick.y, push[1], dt)); if (!push[0] && !push[1] && !a.stick.x && !a.stick.y) push = null; }
-  if (!frozen && !reading()) { acc += dt; if (a.demo && !pts.size) { a.stick.y = a.demo; if (a.floor) a.demo = 0, stick(0, 0); } while (acc > .0333) { acc -= .0333; for (let n = 0; n < rate; n++) { P.step(a, .0333); blow(a, PLANE, pushes, .0333); landings(); if (G && tab === 'guide') watch(.0333); if (solo) soloTick(.0333); } } }
+  if (!frozen && !reading()) { acc += dt; if (a.demo && !pts.size) { a.stick.y = a.demo; if (a.floor) a.demo = 0, stick(0, 0); } while (acc > .0333) { acc -= .0333; for (let n = 0; n < rate; n++) { P.step(a, .0333); blow(a, PLANE, pushes, .0333); landings(); explain(); if (G && tab === 'guide') watch(.0333); if (solo) soloTick(.0333); } } }
   if (G?.done && tab === 'guide' && !step()?.opts && now - G.done > 1100) next();
   due += dt; if (due < .032) return; sway(due); due = 0; if (bookOpen) { S.hear(a, false); return; } ui.now = now / 1000; const strip = cam.y > 0 || cam.area === 'overhead'; ui.over = strip && cam.y > (N.OH - (N.CEIL ?? N.OH)) * cam.k; S.hear(a, !frozen && (tab !== 'test' || !!solo)); N.draw(a, ui); g.putImageData(img, 0, N.OH); if (strip) g.putImageData(sky, 0, 0); const c = a.call && a.t - a.callT < 2.2 ? a.call : ''; if (callEl.textContent !== c) callEl.textContent = c; tickUi();
 }

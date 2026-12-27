@@ -74,6 +74,14 @@ the simulator itself, so the book and the aeroplane cannot disagree. A checklist
 guided chapter or the same job without help, and the pages on night and weather show the
 real thing from the cockpit. The last page is a logbook: it writes down the last landings by itself, yours and the automatic ones.
 
+### Your landing, explained
+
+![Two drawings of the same approach: a clean one, and one that sinks below the path and ends in the trees](media/landing.png)
+
+In **Fly**, when the aeroplane has landed and stopped, the panel tells how it went: your path against the ideal one, your
+speed against the one to hold, and where the wheels touched, with one piece of advice for the next time. If the flight ended badly it says why.
+"Fly it again" puts you back in the situation you started from. It works in all seven front seats, and on the ship it counts the wires.
+
 ### Hour and weather
 
 ![Four windshields: an A320 at dusk under clouds, a 737 on a runway at night, an A-29 in the rain and an F-14 reaching the ship at dawn](media/sky.png)
@@ -386,6 +394,7 @@ computers take the phone's own keyboard.
 `test/gusts.mjs` lands every aeroplane in every weather, with its autopilot or the hands of the lessons,
 and checks that fair weather changes nothing. The simulated person also flies all the lessons under a
 cloudy sky; `WEATHER=rain node test/hand.mjs` or `WEATHER=storm` show how much harder it gets, and there some landings fail, as they should.
+`test/debrief.mjs` lands every aeroplane, spoils the landings one fault at a time, and checks that each gets the right advice.
 `test/sky.mjs` draws each cockpit at every hour and in every weather, looking for holes in the picture.
 
 `node tools/media.mjs` redraws the pictures above, and `node tools/box.mjs` and then `node tools/box3d.mjs` the cartridge box (all need ffmpeg).
@@ -402,6 +411,7 @@ runway, the ILS and the waypoints are invented.
 
 The book's rules (three miles for each thousand feet, half the speed times ten, and so on) are common
 pilots' rules of thumb. Its speeds are this simulator's. The sizes and first-flight years are rounded public figures.
+The limits used to judge a landing (how far from the path, how fast, how hard) are round numbers chosen for learning, not an airline's.
 Weather is simplified: three waves for the gusts, one wind for each kind of weather, weaker brakes when wet. There is
 no ice, no wind shear near the ground and no sliding sideways, and on the runway the aeroplane keeps its line by itself. The ship turns into
 its own wind, so there you get only the gusts. In the back seat of the F-14 the weather is only a view.
