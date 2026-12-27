@@ -88,6 +88,12 @@ In **Fly**, when the aeroplane has landed and stopped, the panel tells how it we
 speed against the one to hold, and where the wheels touched, with one piece of advice for the next time. If the flight ended badly it says why.
 "Fly it again" puts you back in the situation you started from. It works in all seven front seats, and on the ship it counts the wires.
 
+![An F-14 comes down to the ship at dusk, seen from the side and then from behind, with slow motion at the touch](media/replay.gif)
+
+Above the drawing the landing plays again, seen from outside: from the side to see the nose and the height, from behind to see the wings and
+the centre line. It keeps the hour and the weather you flew in, slows down at the touch, and has a bar to stop at any moment (`src/replay.js`).
+It repeats what the simulator wrote down ten times a second; flaps, spoilers and reversers do not move in it. `node tools/replay.mjs` makes the picture.
+
 ### An engine stops at V1
 
 The last chapter of the A320 and of the 737 is the take-off every airline pilot practises: engine 1 stops as you

@@ -6,6 +6,7 @@ import { blow, report } from './gusts.js';
 import { spreads, TEXT as BT } from './book.js';
 import { ease, fine } from './touch.js';
 import * as D from './debrief.js';
+import { screening } from './replay.js';
 // one aircraft for each visit: the address says which, and the last one is remembered
 const ask0 = new URLSearchParams(location.search), PLANES = [['a320', 'A320'], ['b738', '737-800'], ['e190', 'E190'], ['f14', 'F-14A'], ['rio', 'F-14A RIO'], ['a29', 'A-29'], ['f5', 'F-5E'], ['m3', 'Mirage III']], memo = (() => { try { return localStorage.getItem('darkcockpit.plane'); } catch { return null; } })();
 const PLANE = [ask0.get('plane'), memo].find(k => PLANES.some(p => p[0] === k)) || 'a320', kit = (await (PLANE === 'b738' ? import('./b738/kit.js') : PLANE === 'e190' ? import('./e190/kit.js') : PLANE === 'f14' ? import('./f14/kit.js') : PLANE === 'a29' ? import('./a29/kit.js') : PLANE === 'f5' ? import('./f5/kit.js') : PLANE === 'm3' ? import('./m3/kit.js') : PLANE === 'rio' ? import('./rio/kit.js') : import('./a320.js'))).default;
@@ -25,14 +26,14 @@ const cv = $('#c'), g = cv.getContext('2d'), img = new ImageData(new Uint8Clampe
 N.paint(); const sky = new ImageData(new Uint8ClampedArray(N.top.buffer), W, N.OH);
 cv.height = N.OH + H; cv.style.height = cv.height + 'px';
 const cam = { x: 0, y: 0, k: 1, tx: 0, ty: 0, tk: 1, area: 'whole' }, calm = matchMedia('(prefers-reduced-motion: reduce)');
-const fitTo = ([x, y, w, h], pad = 14) => { const r = stage.getBoundingClientRect(), top = $('#areas').offsetHeight + 12, k = Math.min((r.width - pad * 2) / w, (r.height - pad - top) / h, 5); cam.tk = k; cam.tx = r.width / 2 - (x + w / 2) * k; cam.ty = (r.height + top - pad) / 2 - (y + h / 2) * k; if (!N.AREAS.overhead) cam.ty = Math.min(cam.ty, top + Math.max(0, (r.height - top - H * k) / 2)); if (calm.matches || !cam.ready) { cam.x = cam.tx; cam.y = cam.ty; cam.k = cam.tk; cam.ready = true; } };
+const fitTo = ([x, y, w, h], pad = 14) => { cam.box = [x, y, w, h]; cam.pad = pad; const r = stage.getBoundingClientRect(), top = $('#areas').offsetHeight + 12, k = Math.min((r.width - pad * 2) / w, (r.height - pad - top) / h, 5); cam.tk = k; cam.tx = r.width / 2 - (x + w / 2) * k; cam.ty = (r.height + top - pad) / 2 - (y + h / 2) * k; if (!N.AREAS.overhead) cam.ty = Math.min(cam.ty, top + Math.max(0, (r.height - top - H * k) / 2)); if (calm.matches || !cam.ready) { cam.x = cam.tx; cam.y = cam.ty; cam.k = cam.tk; cam.ready = true; } };
 const look = area => { cam.area = area; fitTo(N.AREAS[area]); drawAreas(); };
 const spot = id => id === 'overhead' ? N.AREAS.overhead : ONE[id]?.b || N.boxOf(id), inside = (b, q, m = 20) => b[0] >= q[0] - m && b[1] >= q[1] - m && b[0] + b[2] <= q[0] + q[2] + m && b[1] + b[3] <= q[1] + q[3] + m;
 const homeOf = bs => ['mcdu', 'captain', 'centre', 'shield', 'pedestal', 'rpanel', 'lconsole', 'rconsole', 'front', 'overhead'].find(k => N.AREAS[k] && bs.every(b => inside(b, N.AREAS[k], k === 'mcdu' ? 8 : 20))) || 'whole', home = id => homeOf([spot(id)]);
 function drawAreas() { $('#areas').replaceChildren(...Object.keys(N.AREAS).map(k => btn(t(k), () => look(k), cam.area === k))); }
 let jolt = [0, 0];
 function place() { cv.style.transform = `translate(${cam.x + jolt[0] * cam.k}px,${cam.y - (N.OH - jolt[1]) * cam.k}px) scale(${cam.k})`; placePop(); const q = cam.k * devicePixelRatio, soft = q < 1.9 && Math.abs(q - 1) > .02 ? 'auto' : 'pixelated'; if (cv.style.imageRendering !== soft) cv.style.imageRendering = soft; }
-new ResizeObserver(() => { cam.ready = false; cam.area ? fitTo(N.AREAS[cam.area]) : cam.ready = true; place(); }).observe(stage);
+new ResizeObserver(() => { cam.ready = false; cam.area ? fitTo(cam.box || N.AREAS[cam.area], cam.pad) : cam.ready = true; place(); }).observe(stage);
 
 // ---- pointing: click selects, drag moves the picture, wheel or pinch zooms
 const pts = new Map(); let moved = 0, pinch = 0;
@@ -148,7 +149,7 @@ function typeBox() { const box = el('input', { type: 'text', autocapitalize: 'ch
 const typing = () => narrow() && KEYS?.length && N.AREAS.mcdu ? el('div', { className: 'row gap hands' }, typeBox()) : null;
 const settleTop = () => { if (narrow()) scrollTo(0, $('#top').offsetHeight); };
 const focusOn = b => { const h = homeOf(b); h === 'overhead' ? zoomIn(b) : look(h); };
-function show() { show0(); const s = step(), ids = spotsOf(s); G.close = narrow() && !!s.ok && !s.fly && cam.area !== 'mcdu' && ids.every(k => ONE[k]) && closeUp(ids); if (narrow() && !s.fly && !G.close && ids.some(k => offGlass(spot(k)))) around(ids.map(spot)); if (narrow() && scrollY > $('#top').offsetHeight + 4) scrollTo(0, $('#top').offsetHeight); }
+function show() { show0(); const s = step(), ids = spotsOf(s); G.close = narrow() && !!s.ok && !s.fly && cam.area !== 'mcdu' && ids.every(k => ONE[k]) && closeUp(ids); if (narrow() && (!s.fly || a.ground) && !G.close && ids.some(k => offGlass(spot(k)))) around(ids.map(spot)); if (narrow() && scrollY > $('#top').offsetHeight + 4) scrollTo(0, $('#top').offsetHeight); }
 function show0() { const s = step(), b = spotsOf(s).map(spot), h = homeOf(b); ui.marks = b; if (h === 'overhead' && s.spot !== 'overhead') return zoomIn(b); look(s.area || (['taxi', 'takeoff', 'land'].includes(G.c.id) || G.c.pad ? { captain: 'front', centre: 'front', shield: 'front', rpanel: 'front', pedestal: 'whole' }[h] || h : h)); }
 // each step remembers how it began, so that a crash costs one step and not the lesson
 function keepPlane() { try { return structuredClone(a); } catch { return null; } }
@@ -223,9 +224,9 @@ bookEl.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Es
 // every landing is written down, whoever flew it by hand
 let flew = null; function landings() { const g = a.ground, v = flew; flew = { a, g, alt: a.alt, t: a.t, vs: v?.a === a && a.t > v.t ? (a.alt - v.alt) / (a.t - v.t) : 0 }; if (v?.a !== a || v.g || !g || a.over || PLANE === 'rio') return; hit = Math.min(1, Math.abs(v.vs) / 4); if (tab !== 'fly' && !solo && !G?.c.pad) return; const d = new Date(), l = LOG(); l.unshift({ d: `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`, n: PLANES.find(p => p[0] === PLANE)[1], f: Math.round(Math.abs(v.vs) * 196.85), k: Math.round(P.cas(a)), w: Air.sky.weather }); store.set('log', JSON.stringify(l.slice(0, 14))); }
 // when a landing in Fly is over, the panel explains it. Rolling again, or another situation, puts it away
-let told = null, note = null; function explain() { if (PLANE === 'rio') return; note ||= D.recorder(PLANE, P); const q = note(a); if (q && tab === 'fly' && !G && !solo) { told = { q, a }; a.brakePedal = 0; stick(0, 0); render(); settleTop(); } }
+let told = null, note = null; function explain() { if (PLANE === 'rio') return; note ||= D.recorder(PLANE, P); const q = note(a); if (q && tab === 'fly' && !G && !solo) { told = { q, a, sky: { ...Air.sky } }; a.brakePedal = 0; stick(0, 0); render(); settleTop(); } }
 function toldView() {
-  if (told?.a !== a) return null; const { q } = told, v = D.judge(q, P), n = q.scene; return el('section', { className: 'told', 'aria-label': t('toldL') }, el('h3', {}, t('toldL')), q.path.length > 5 && leaf({ pic: D.draw(q, P, L) }), q.path.length > 5 && el('p', { className: 'hint' }, t('toldKey')),
+  if (told?.a !== a) return null; const { q } = told, v = D.judge(q, P), n = q.scene; return el('section', { className: 'told', 'aria-label': t('toldL') }, el('h3', {}, t('toldL')), (told.film ||= {})[L] ||= screening(q, P, L, told.sky, calm.matches), q.path.length > 5 && leaf({ pic: D.draw(q, P, L) }), q.path.length > 5 && el('p', { className: 'hint' }, t('toldKey')),
     el('dl', {}, v.rows.flatMap(([k, m, s]) => [el('dt', {}, el('i', { className: 'm' + m }, ['●', '◐', '○'][m]), k[L]), el('dd', {}, s[L])])), el('p', { className: 'verdict ' + (v.good ? 'good' : '') }, el('b', {}, t(v.good ? 'toldGood' : 'toldNext')), el('span', {}, v.tip[L])), el('div', { className: 'row' }, n && btn(t('toldAgain'), () => { setScene(n); render(); }), btn(t('toldClose'), () => { told = null; render(); })));
 }
 let hit = 0;

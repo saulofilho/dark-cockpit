@@ -10,14 +10,15 @@ export function road(id, P) {
 }
 // call note() after every step of the simulation. When a landing is finished (stopped, or broken) it gives it back once.
 export function recorder(id, P) {
-  const R = road(id, P); let of = null, path = [], due = 0, vs = 0, alt = 0, t = 0, was = true, down = null, sent = false;
+  const R = road(id, P); let of = null, path = [], film = [], shot = 0, due = 0, vs = 0, alt = 0, t = 0, was = true, down = null, sent = false;
   return a => {
-    if (of !== a) { of = a; path = []; due = 0; was = !!a.ground; down = null; sent = false; alt = a.alt; t = a.t; vs = 0; return null; }
+    if (of !== a) { of = a; path = []; film = []; shot = due = 0; was = !!a.ground; down = null; sent = false; alt = a.alt; t = a.t; vs = 0; return null; }
     if (sent) return null; if (!a.ground && a.t > t) vs = (a.alt - alt) / (a.t - t); alt = a.alt; t = a.t;
-    const h = (a.alt - R.base) / FT, d = R.aim - a.x, out = () => { sent = true; return { id, path, down, over: a.over || '', len: R.len, scene: a.id }; };
+    const h = (a.alt - R.base) / FT, d = R.aim - a.x, out = () => { sent = true; return { id, path, film: film.filter(f => !down || f.t < down.t + 9), down, over: a.over || '', len: R.len, scene: a.id }; };
+    if (a.t >= shot || a.over || a.ground && !was) { shot = a.t + .1; if (!down || a.t < down.t + 9.2) film.push({ t: a.t, x: a.x, y: a.y, z: a.alt - R.base, p: a.pitch, b: (a.bank + 540) % 360 - 180, h: (a.hdg - 90 + 540) % 360 - 180, v: P.cas(a), w: a.gear > .5, g: !!a.ground }); while (!down && film.length && film[0].t < a.t - 14) film.shift(); }
     if (a.over) { if (!down && was) return null; return out(); }
     if (!a.ground) { if (was) { path = []; down = null; due = 0; } was = false; const off = d < -R.len || d > 4 * NM || h > LOW || abs(a.y) > 400 + abs(d) * .4 || abs((a.hdg - 90 + 540) % 360 - 180) > 60; if (off) path = []; else if (a.t >= due) { due = a.t + .5; if (path.length && d > path[path.length - 1].d + 30) path = []; path.push({ d, h, y: a.y, v: P.cas(a), want: R.want(a) }); } return null; }
-    if (!was) { was = true; const k = a.touch || a.trap || a.down; down = { fpm: abs(k?.fpm ?? vs / FT * 60), x: a.x, y: a.y, v: P.cas(a), wire: a.trap?.wire, gear: a.gear }; }
+    if (!was) { was = true; const k = a.touch || a.trap || a.down; down = { t: a.t, fpm: abs(k?.fpm ?? vs / FT * 60), x: a.x, y: a.y, v: P.cas(a), wire: a.trap?.wire, gear: a.gear }; }
     return down && (R.sea ? a.roll : a.tas / KT) < (R.liner ? 3 : 12) && (a.roll ?? 0) < 3 ? out() : null; };
 }
 const tilt = (p, R) => Math.atan(p.h * FT / Math.max(p.d, 20)) * 57.2958 - R.slope;
