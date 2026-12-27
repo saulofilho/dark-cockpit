@@ -1,5 +1,7 @@
 # LEARN TO FLY
 
+![LEARN TO FLY: a pixelated photo of a pilot with a moustache and a headset, winking in a red-lit cockpit](media/cover.png)
+
 <img src="media/box.png" width="480" alt="LEARN TO FLY as the box of a 16-bit cartridge: a Super Tucano banks over a runway at sunset, a storm behind it, the title in gold on a black grid">
 
 Working cockpits in pixel art, made for learning: the **Airbus A320**,
@@ -384,7 +386,7 @@ and checks that fair weather changes nothing. The simulated person also flies al
 cloudy sky; `WEATHER=rain node test/hand.mjs` or `WEATHER=storm` show how much harder it gets, and there some landings fail, as they should.
 `test/sky.mjs` draws each cockpit at every hour and in every weather, looking for holes in the picture.
 
-`node tools/media.mjs` redraws the pictures above, and `node tools/box.mjs` the box at the top (both need ffmpeg).
+`node tools/media.mjs` redraws the pictures above, and `node tools/box.mjs` the cartridge box (both need ffmpeg).
 
 ## How true is it?
 
