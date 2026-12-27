@@ -1,7 +1,8 @@
 // A person at the keyboard, not a computer: late by a third of a second, only arrow keys or a thumb on the pad, never exact.
-// Usage: node test/hand.mjs [aeroplane] [-v]
+// Usage: node test/hand.mjs [aeroplane] [-v]   (WEATHER=rain in front: the same lessons, blown about)
 import { spawn } from 'child_process';
 import * as T from '../src/touch.js';
+import { blow } from '../src/gusts.js';
 const raw = process.env.RAW, ease = raw ? (v, to) => to : T.ease, fine = raw ? v => v : T.fine, unfine = v => Math.sign(v) * Math.abs(v) ** (raw ? 1 : 1 / 1.6);
 const ALL = ['a320', 'b738', 'e190', 'f14', 'rio', 'a29', 'f5', 'm3'], id = process.argv[2], loud = process.argv.includes('-v');
 if (!ALL.includes(id)) { const codes = await Promise.all(ALL.map(k => new Promise(r => spawn(process.execPath, [new URL(import.meta.url).pathname, k, ...(loud ? ['-v'] : [])], { stdio: 'inherit' }).on('close', r)))); process.exit(codes.some(Boolean) ? 1 : 0); }
@@ -23,9 +24,9 @@ for (const kind of ['keys', 'pad']) for (let seed = 1; seed <= 4; seed++) for (c
   for (const [i, s] of c.steps.entries()) { if (!s.ok) continue; if (!s.fly) { G.finish(a, ui, s); continue; }
     if (s.ready) for (let k = 0; k < 30000 && !s.ready(a); k++) P.step(a, DT);
     for (let k = 0; k < 30; k++) { [a.stick.x, a.stick.y] = move(0, 0); P.step(a, DT); }
-    let held = 0, t = 0, again = 8, done = false, wish = [0, 0]; for (; t < 900 && !a.over; t += DT) { [a.stick.x, a.stick.y] = wish; G.assist(a, ui, s, t === 0 || t > again && !!(again += 8)); wish = [a.stick.x, a.stick.y]; const [x, y] = move(...wish); a.stick.x = x; a.stick.y = y; P.step(a, DT); if (s.ok(a, ui)) { held += DT; if (held >= (s.hold || .25)) { done = true; break; } } else held = 0; }
+    let held = 0, t = 0, again = 8, done = false, wish = [0, 0]; for (; t < 900 && !a.over; t += DT) { [a.stick.x, a.stick.y] = wish; G.assist(a, ui, s, t === 0 || t > again && !!(again += 8)); wish = [a.stick.x, a.stick.y]; const [x, y] = move(...wish); a.stick.x = x; a.stick.y = y; P.step(a, DT); if (process.env.WEATHER) blow(a, id, process.env.WEATHER, DT); if (s.ok(a, ui)) { held += DT; if (held >= (s.hold || .25)) { done = true; break; } } else held = 0; }
     a.stick.x = a.stick.y = 0; a.brakePedal = 0; n++; if (!done) bad++; rows.push({ kind, seed, c: c.id, i: i + 1, t, done, over: a.over }); if (!done) break; } }
 if (process.env.TRACE) { const [cid, si] = process.env.TRACE.split(' '); const c = G.chapter ? G.chapter(cid) : G.CHAPTERS.find(k => k.id === cid), ui = { mode: kit.map, range: 20, now: 0 }, a = G.begin(c, ui), move = hand(process.env.KIND || 'keys', dice(97)); c.steps.slice(0, si).forEach((s, i) => { let t = 0, wish = [0, 0]; if (i < si - 1 && !s.fly) return G.finish(a, ui, s); for (; t < 60 && !a.over; t += DT) { [a.stick.x, a.stick.y] = wish; G.assist(a, ui, s, t === 0); wish = [a.stick.x, a.stick.y]; const [x, y] = move(...wish); a.stick.x = x; a.stick.y = y; P.step(a, DT); if (i === si - 1 && Math.abs(t % .5) < DT && t < 25) console.log(t.toFixed(1), 'wish', wish.map(v => v.toFixed(2)).join(), 'did', x.toFixed(2), y.toFixed(2), 'bank', a.bank.toFixed(1), 'gam', a.gamma.toFixed(1), 'kt', P.cas(a) | 0, 'ap', a.ap); if (s.ok(a, ui)) break; } }); }
 const key = k => k.c + ' ' + k.i, by = {}; for (const q of rows) (by[key(q)] ||= []).push(q);
 for (const [k, l] of Object.entries(by)) { const f = l.filter(q => !q.done); if (f.length) console.log(`FAIL ${id} ${k}: ${f.length} of ${l.length}  ${[...new Set(f.map(q => q.kind + ' ' + (q.over || 'never finished')))].join(', ')}`); if (loud) for (const kind of ['keys', 'pad']) { const m = l.filter(q => q.kind === kind).map(q => Math.round(q.t)); console.log(`   ${id} ${k} ${kind} ${m.join(' ')} s`); } }
-console.log(bad ? `hand ${id}: ${bad} of ${n} failed` : `hand ${id} all good: ${n} pieces of flying`); process.exit(bad ? 1 : 0);
+console.log(bad ? `hand ${id}: ${bad} of ${n} failed` : `hand ${id}${process.env.WEATHER ? ' in ' + process.env.WEATHER : ''} all good: ${n} pieces of flying`); process.exit(bad ? 1 : 0);

@@ -76,7 +76,7 @@ function touch(a, g) {
   a.down = { fpm, x: a.x, y: a.y, kt: cas(a) }; Object.assign(a, { ground: true, roll: g.gs * KT, gamma: 0, bank: 0, hdg: RWY, phase: 'LANDING', nz: 1, turn: 0, pitchRate: 0, buffet: 0 }); say(a, fpm < 300 ? 'SMOOTH' : fpm < 650 ? 'DOWN' : 'FIRM');
 }
 function onGround(a, dt, { T, q, V, W, mv }) {
-  const cl = lift(a, a.alpha), util = a.sys.hyd[0] > 1.2, hold = a.park || a.brakePedal, brake = a.park ? 5 : util ? 3.1 : 1.9; let acc = (T - drag(a, q, cl * .35) - (a.chute === 1 ? q * 9 : 0) - q * S * .05 * clamp(a.pitch / 10, 0, 1)) / a.m - .022 * G; if (hold) acc -= brake; if (a.roll < .15 && acc < 0) { acc = 0; a.roll = 0; }
+  const cl = lift(a, a.alpha), util = a.sys.hyd[0] > 1.2, hold = a.park || a.brakePedal, brake = a.park ? 5 : util ? 3.1 : 1.9; let acc = (T - drag(a, q, cl * .35) - (a.chute === 1 ? q * 9 : 0) - q * S * .05 * clamp(a.pitch / 10, 0, 1)) / a.m - .022 * G; if (hold) acc -= a.park ? brake : brake * (a.grip ?? 1); if (a.roll < .15 && acc < 0) { acc = 0; a.roll = 0; }
   a.acc = acc; a.roll = Math.max(0, a.roll + acc * dt); a.x += a.roll * dt; a.y += -a.y * Math.min(1, dt * .4); a.hdg = RWY; a.tas = Math.max(0, a.roll + a.wind.kt * KT * Math.cos((a.wind.dir - RWY) * RAD)); a.nz = 1;
   // a long nose leg (the hiked strut) gives the wing three degrees for free, and the tail bites sooner
   const leg = 3 * a.sys.strut, from = a.phase === 'LANDING' ? 85 : 150 - 26 * a.sys.strut, up = a.stick.y > 0 ? a.stick.y * 1.25 * clamp((V - from) / 18, 0, 1) * 10 : 0, to = Math.min(13.5, leg + Math.min(10.5, up)); a.pitch = mv(a.pitch, to, to > a.pitch ? 6 : 3); a.alpha = a.pitch;

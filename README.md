@@ -72,8 +72,11 @@ real thing from the cockpit. The last page is a logbook: it writes down the last
 In **Fly** you choose dawn, day, dusk or night, and fair, cloudy, rain, storm or fog. The
 airliners have a windshield now. Outside there are towns that light up, runway
 lamps in their real colours, clouds and their shadows, rain on the glass; inside, sun that crosses the panel, dim light at night, and a
-seat that moves a little (not if your system asks for less motion). Only the view changes: wind, bumps and grip
-stay the same. The guide and the test are always on a clear day.
+seat that moves a little (not if your system asks for less motion). The guide and the test are always on a clear day.
+
+The weather pushes too. Clouds bring small bumps; rain, gusts from the side and wet brakes; a storm, jumps
+of about ten knots that you should not chase. A line under the buttons gives the wind, the gusts, how
+much comes from the side and whether the runway is wet. Fair weather is the calm aeroplane it always was.
 
 ### The A320 guide
 
@@ -371,6 +374,9 @@ computers take the phone's own keyboard.
 120 questions. On a touch screen the first tap on something small comes closer and the second one uses it.
 
 `test/book.mjs` reads every spread of the book in both languages and all eight aeroplanes, and
+`test/gusts.mjs` lands every aeroplane in every weather, with its autopilot or the hands of the lessons,
+and checks that fair weather changes nothing. The simulated person also flies all the lessons under a
+cloudy sky; `WEATHER=rain node test/hand.mjs` or `WEATHER=storm` show how much harder it gets, and there some landings fail, as they should.
 `test/sky.mjs` draws each cockpit at every hour and in every weather, looking for holes in the picture.
 
 `node tools/media.mjs` redraws the pictures above (needs ffmpeg).
@@ -387,7 +393,9 @@ runway, the ILS and the waypoints are invented.
 
 The book's rules (three miles for each thousand feet, half the speed times ten, and so on) are common
 pilots' rules of thumb. Its speeds are this simulator's. The sizes and first-flight years are rounded public figures.
-Weather is a picture: there is no icing, no real gust and no slippery runway in it.
+Weather is simplified: three waves for the gusts, one wind for each kind of weather, weaker brakes when wet. There is
+no ice, no wind shear near the ground and no sliding sideways, and on the runway the aeroplane keeps its line by itself. The ship turns into
+its own wind, so there you get only the gusts. In the back seat of the F-14 the weather is only a view.
 
 Shorter than life: the APU starts in about 30 seconds, the inertial units align
 in 45 seconds (several minutes in reality), an engine starts in about 30.

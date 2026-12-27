@@ -155,7 +155,7 @@ function rollOut(a, dt, { T, q, M, sl, a0, V, v, W }) {
   if (a.at === 'TO' && V > 60) a.at = 'HOLD'; if (!landed && a.abrk === 'RTO' && V > 60) a.rto = true; const abort = !landed && a.rto && idle;
   a.gspl += clamp(((landed || abort) && idle && V > 45 ? 1 : a.lever > 20 || V < 40 ? 0 : a.gspl) - a.gspl, -dt * .8, dt * 1.5);
   a.alpha = a.pitch; a.nz = 1; const lift = landed ? 0 : sl * (a.alpha - a0) * q * S / W, rate = { LO: 1.4, MED: 2.3, HI: 3.6, RTO: 5.5 }[a.abrk] || 0, on = a.sys.hyd[0] < 1000 && a.sys.hyd[1] < 1000 ? 0 : landed ? rate && a.abrk !== 'RTO' && a.t > a.touchT + 1.5 && a.lever <= 0 : abort;
-  let need = on ? rate : 0; if (a.brakePedal) { need = Math.max(need, 3.5); if (on && landed) a.abrk = 'OFF'; } if (a.park) need = 6;
+  let need = on ? rate : 0; if (a.brakePedal) { need = Math.max(need, 3.5); if (on && landed) a.abrk = 'OFF'; } if (a.park) need = 6; else need *= a.grip ?? 1;
   const free = (T - drag(a, q, M, .2) - a.gspl * q * S * .06) / a.m - .015 * G, acc = need ? Math.min(free, -need) : free; a.brake = clamp((free - acc) / 4, 0, 1); a.acc = acc; a.tas = Math.max(0, a.tas + acc * dt); if (a.tas <= .01) a.acc = 0; a.decel = -a.acc; a.abrkOn = !!on && a.tas > 3;
   a.hdg = 90; if (a.tas > .1) a.y += (0 - a.y) * Math.min(1, dt * .25); a.x += a.tas * dt;
   if (lift > 1 && !landed) { a.ground = false; a.gamma = .3; a.nz = 1.02; a.gammaRate = 0; a.trimV = V + 12; if (a.fd && a.vert === 'TO') a.lat = 'TRACK', a.trackTo = 90; a.wp = Math.max(1, a.route.findIndex(r => r.id === 'PITCH')); }

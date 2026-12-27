@@ -230,7 +230,7 @@ function roll(a, dt, { T, q, M, sl, a0, V, v, W }) {
   if (a.phase === 'LANDING') { if (a.spdArm && a.spd < 1) a.spd = Math.min(1, a.spd + dt * 1.2); a.pitch = Math.max(0, a.pitch - dt * 1.4); }
   else if (a.stick.y > .2 && V > v.vr - 25) a.pitch = Math.min(11, a.pitch + 3 * a.stick.y * dt); else a.pitch = Math.max(0, a.pitch - 2 * dt);
   a.alpha = a.pitch; a.nz = 1; const lift = a.phase === 'LANDING' ? 0 : sl * (a.alpha - a0) * q * S / W; let need = 0;
-  const rate = { LO: 2, MED: 3, MAX: 6 }[a.abrk] || 0, on = a.phase === 'LANDING' ? rate && a.touchT < a.t - 2 : rate && a.lever <= 0 && a.spd > .5; if (on) need = rate; if (a.brakePedal) need = Math.max(need, 3.5 * a.brakePedal); if (a.park) need = 6;
+  const rate = { LO: 2, MED: 3, MAX: 6 }[a.abrk] || 0, on = a.phase === 'LANDING' ? rate && a.touchT < a.t - 2 : rate && a.lever <= 0 && a.spd > .5; if (on) need = rate; if (a.brakePedal) need = Math.max(need, 3.5 * a.brakePedal); if (a.park) need = 6; else need *= a.grip ?? 1;
   const free = (T - drag(a, q, M, .2) * 1.0 - (a.spd > .5 ? q * S * .05 : 0)) / a.m - .015 * G, acc = need ? Math.min(free, -need) : free; a.brake = clamp((free - acc) / 4, 0, 1); a.acc = acc; a.tas = Math.max(0, a.tas + acc * dt); if (a.tas <= .01) a.acc = 0; a.decel = -a.acc; a.abrkOn = !!on && a.tas > 3;
   a.hdg = 90; a.y += (0 - a.y) * Math.min(1, dt * .25); a.x += a.tas * dt;
   if (lift > 1 && a.phase !== 'LANDING') { a.ground = false; a.gamma = .3; a.nz = 1.02; a.lat = !guided(a) ? '' : a.armLat === 'NAV' ? 'NAV' : 'HDG'; if (a.lat === 'HDG') { a.fcu.hdg = 90; a.fcu.mhdg = false; } a.armLat = ''; a.wp = Math.max(1, a.route.findIndex(r => r.id === 'PITCH')); }

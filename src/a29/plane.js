@@ -95,7 +95,7 @@ function touch(a, g) {
   if (a.ap) apOff(a); a.down = { fpm, x: a.x, y: a.y, kt: cas(a) }; Object.assign(a, { ground: true, roll: g.gs * KT, gamma: 0, bank: 0, hdg: RWY, phase: 'LANDING', nz: 1, turn: 0, pitchRate: 0, buffet: 0 }); say(a, fpm < 250 ? 'SMOOTH' : fpm < 550 ? 'DOWN' : 'FIRM');
 }
 function onGround(a, dt, { T, q, V, W, mv }) {
-  const cl = lift(a, a.alpha), hold = a.park || a.brakePedal; let acc = (T - drag(a, q, cl * .3)) / a.m - .021 * G; if (hold) acc -= a.park ? 5 : 3.6; if (a.roll < .15 && acc < 0) { acc = 0; a.roll = 0; }
+  const cl = lift(a, a.alpha), hold = a.park || a.brakePedal; let acc = (T - drag(a, q, cl * .3)) / a.m - .021 * G; if (hold) acc -= a.park ? 5 : 3.6 * (a.grip ?? 1); if (a.roll < .15 && acc < 0) { acc = 0; a.roll = 0; }
   a.acc = acc; a.roll = Math.max(0, a.roll + acc * dt); a.x += a.roll * dt; a.y += -a.y * Math.min(1, dt * .4); a.hdg = RWY; a.tas = Math.max(0, a.roll + a.wind.kt * KT * Math.cos((a.wind.dir - RWY) * RAD)); a.nz = 1;
   const up = a.stick.y > 0 && V > 62 ? clamp(a.stick.y * 14, 0, 10.5) : 0; a.pitch = mv(a.pitch, up, up > a.pitch ? 4.5 : 3); a.alpha = a.pitch;
   if (q * S * cl > W * 1.01 && a.pitch > 4 && a.phase !== 'LANDING' || a.phase === 'LANDING' && a.lever > 60 && q * S * cl > W * 1.01) Object.assign(a, { ground: false, phase: 'TAKEOFF', gamma: .3, trimA: a.alpha - 2, said: {}, down: null });

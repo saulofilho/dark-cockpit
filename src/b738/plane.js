@@ -143,7 +143,7 @@ function rollOut(a, dt, { T, q, M, sl, a0, V, v, W }) {
   else if (a.stick.y > .2 && V > v.vr - 25) a.pitch = Math.min(10, a.pitch + 3 * a.stick.y * dt); else a.pitch = Math.max(0, a.pitch - 2 * dt);
   if (a.at === 'N1' && V > 84) a.at = 'THR HLD'; if (!landed && a.abrk === 'RTO' && V > 90) a.rto = true;
   a.alpha = a.pitch; a.nz = 1; const lift = landed ? 0 : sl * (a.alpha - a0) * q * S / W, rate = { 1: 1.2, 2: 1.5, 3: 2.2, MAX: 3.7, RTO: 6 }[a.abrk] || 0, on = a.sys.hyd[1] < 1000 ? 0 : landed ? rate && a.abrk !== 'RTO' && a.t > a.touchT + 2 && a.lever <= 0 : a.abrk === 'RTO' && a.rto && a.lever <= 0;
-  let need = on ? rate : 0; if (a.brakePedal) { need = Math.max(need, 3.5); if (on && landed) a.abrk = 'OFF'; } if (a.park) need = 6; if (on && !landed) a.spd = 1;
+  let need = on ? rate : 0; if (a.brakePedal) { need = Math.max(need, 3.5); if (on && landed) a.abrk = 'OFF'; } if (a.park) need = 6; else need *= a.grip ?? 1; if (on && !landed) a.spd = 1;
   const free = (T - drag(a, q, M, .2) - (a.spd > .5 ? q * S * .05 : 0)) / a.m - .015 * G, acc = need ? Math.min(free, -need) : free; a.brake = clamp((free - acc) / 4, 0, 1); a.acc = acc; a.tas = Math.max(0, a.tas + acc * dt); if (a.tas <= .01) a.acc = 0; a.decel = -a.acc; a.abrkOn = !!on && a.tas > 3;
   a.hdg = 90; if (a.tas > .1) a.y += (0 - a.y) * Math.min(1, dt * .25); a.x += a.tas * dt;
   if (a.phase === 'PREFLIGHT' && a.x > 0 && a.eng.every(running)) a.phase = 'TAKEOFF';

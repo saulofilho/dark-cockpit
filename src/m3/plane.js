@@ -74,7 +74,7 @@ function touch(a, g) {
   a.down = { fpm, x: a.x, y: a.y, kt: cas(a) }; Object.assign(a, { ground: true, roll: g.gs * KT, gamma: 0, bank: 0, hdg: RWY, phase: 'LANDING', nz: 1, turn: 0, pitchRate: 0, buffet: 0 }); say(a, fpm < 300 ? 'SMOOTH' : fpm < 650 ? 'DOWN' : 'FIRM');
 }
 function onGround(a, dt, { T, q, V, W, mv }) {
-  const cl = lift(a, a.alpha) * 1.15, hold = a.park || a.brakePedal, brake = a.park ? 4.5 : a.sys.hyd[0] > 1.2 ? 2.4 : 1.4; let acc = (T - drag(a, q, cl * .5) - (a.chute === 1 ? q * 13 : 0) - q * S * .07 * clamp(a.pitch / 10, 0, 1)) / a.m - .022 * G; if (hold) acc -= brake * (a.pitch > 4 ? .5 : 1); if (a.roll < .15 && acc < 0) { acc = 0; a.roll = 0; }
+  const cl = lift(a, a.alpha) * 1.15, hold = a.park || a.brakePedal, brake = a.park ? 4.5 : a.sys.hyd[0] > 1.2 ? 2.4 : 1.4; let acc = (T - drag(a, q, cl * .5) - (a.chute === 1 ? q * 13 : 0) - q * S * .07 * clamp(a.pitch / 10, 0, 1)) / a.m - .022 * G; if (hold) acc -= brake * (a.park ? 1 : a.grip ?? 1) * (a.pitch > 4 ? .5 : 1); if (a.roll < .15 && acc < 0) { acc = 0; a.roll = 0; }
   a.acc = acc; a.roll = Math.max(0, a.roll + acc * dt); a.x += a.roll * dt; a.y += -a.y * Math.min(1, dt * .4); a.hdg = RWY; a.tas = Math.max(0, a.roll + a.wind.kt * KT * Math.cos((a.wind.dir - RWY) * RAD)); a.nz = 1;
   // no tail: the wing itself must lift the nose, so nothing happens below 100 knots
   const from = a.phase === 'LANDING' ? 90 : 98, up = a.stick.y > 0 ? a.stick.y * 13 * clamp((V - from) / 22, 0, 1) : 0, to = Math.min(12.5, 1 + up); a.pitch = mv(a.pitch, to, to > a.pitch ? 4 : 2.2); a.alpha = a.pitch;
