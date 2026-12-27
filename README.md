@@ -4,6 +4,8 @@
 
 <img src="media/box.png" width="480" alt="LEARN TO FLY as the box of a 16-bit cartridge: a Super Tucano banks over a runway at sunset, a storm behind it, the title in gold on a black grid">
 
+<img src="media/box-3d.gif" width="480" alt="The same box as a plastic cartridge case on a dark table, turning slowly to show its spine">
+
 Working cockpits in pixel art, made for learning: the **Airbus A320**,
 the **Boeing 737-800**, the **Embraer E190**, and four military ones: both seats of the
 **F-14A Tomcat**, the **A-29 Super Tucano**, the **F-5E Tiger II** and the **Mirage III**. A guide shows you one control at a time and waits
@@ -386,7 +388,7 @@ and checks that fair weather changes nothing. The simulated person also flies al
 cloudy sky; `WEATHER=rain node test/hand.mjs` or `WEATHER=storm` show how much harder it gets, and there some landings fail, as they should.
 `test/sky.mjs` draws each cockpit at every hour and in every weather, looking for holes in the picture.
 
-`node tools/media.mjs` redraws the pictures above, and `node tools/box.mjs` the cartridge box (both need ffmpeg).
+`node tools/media.mjs` redraws the pictures above, and `node tools/box.mjs` and then `node tools/box3d.mjs` the cartridge box (all need ffmpeg).
 
 ## How true is it?
 

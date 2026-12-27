@@ -87,10 +87,11 @@ function paint(P, o) {
   if (o.bolt) { stroke(P, o.bolt, 5, 3, [190, 150, 255], .22); stroke(P, o.bolt, 1.6, 1, [255, 250, 255], 1); stroke(P, o.fork, 1.2, .8, [240, 220, 255], .9); }
   if (o.trail) stroke(P, o.trail, 2.4, 4.5, [255, 214, 190], .4); model(P, DELTA, o.jet); model(P, LINER, o.liner); model(P, TUCANO, o.hero);
 }
-// ---- the box, standing
-{ const P = canvas(320, 448, 1); paint(P, { cut: 330, land: { sx: 208, hy: 246 }, bolt: [[38, 52], [46, 84], [35, 104], [52, 138], [44, 160], [60, 196], [56, 226]], fork: [[52, 138], [72, 160], [70, 178], [84, 200]], trail: [[70, 92], [40, 118], [4, 152]],
+// ---- the front of the box
+if (process.argv[1] === new URL(import.meta.url).pathname) { const P = canvas(320, 448, 1); paint(P, { cut: 330, land: { sx: 208, hy: 246 }, bolt: [[38, 52], [46, 84], [35, 104], [52, 138], [44, 160], [60, 196], [56, 226]], fork: [[52, 138], [72, 160], [70, 178], [84, 200]], trail: [[70, 92], [40, 118], [4, 152]],
     jet: { x: 84, y: 82, size: 84, yaw: 58, pitch: 14, roll: 42, sun: sunAt(.4, .5, .4), haze: .12, air: [150, 80, 140] }, liner: { x: 254, y: 92, size: 104, yaw: -58, pitch: 9, roll: 10, sun: sunAt(-.35, -.25, .5), haze: .2 }, hero: { x: 166, y: 204, size: 318, yaw: -42, pitch: -4, roll: -30, near: 1.75, sun: sunAt(.62, .42, .38) } });
   const Y = 316; develop(P); plate(P, Y, 356, 62, 258, .8); // the plate first in pixels, the title over it in paint
   for (let y = 0; y < P.h * 2; y++) for (let x = 0; x < P.w * 2; x++) { const c = px[(y >> 1) * W + (x >> 1)], a = (y * P.w * 2 + x) * 3; P.d[a] = c & 255; P.d[a + 1] = c >> 8 & 255; P.d[a + 2] = c >> 16 & 255; }
   words(P, 'LEARN TO', 88, 323, 23, .92, .2, { fill: ICE, edge: [10, 16, 70], rim: [10, 16, 70], e1: 1.6, e2: 2.2 }); words(P, 'FLY', 58, 350, 56, 1.12, .24, { fill: GOLD, edge: [70, 6, 30], rim: [255, 255, 255], e1: 3, e2: 4.2, gap: .07 }); develop(P); clip(0, 0, 320, 448);
   badge(160, 15, 126); seal(290, 340); text('16-BIT PIXEL ART', 160, 419, WHITE, 1, 1); text('8', 19, 366, YEL, 1, 2); tiny('WORKING', 19, 384, YEL, 1); tiny('COCKPITS', 19, 391, YEL, 1); tiny('FOR USE WITH ANY WEB BROWSER. NOT FOR FLIGHT TRAINING.', 160, 432, SILVER, 1); save(P, 3, 'box.png'); }
+export { words, develop, canvas, plate, seal, GOLD, ICE, BLACK, GRID, SILVER, STEEL, BLUE, WHITE };
