@@ -2,7 +2,9 @@
 // It is the same for every aeroplane, and it runs beside the simulator's own step. In fair weather it does nothing at all.
 const RAD = Math.PI / 180, KT = .514444, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 // dir and kt: the wind at the runway (which points to 090). gust: how much more it can blow. air: strength of the bumps. grip: what is left of the brakes
-export const KINDS = { fair: null, cloudy: { dir: 120, kt: 10, gust: 0, air: .3, grip: 1 }, rain: { dir: 130, kt: 15, gust: 7, air: .6, grip: .65 }, storm: { dir: 50, kt: 22, gust: 12, air: 1.05, grip: .5 }, fog: { dir: 90, kt: 2, gust: 0, air: 0, grip: .85 } };
+export const KINDS = { fair: null, cloudy: { dir: 120, kt: 10, gust: 0, air: .3, grip: 1 }, rain: { dir: 130, kt: 15, gust: 7, air: .6, grip: .65 }, storm: { dir: 50, kt: 22, gust: 12, air: 1.05, grip: .5 }, fog: { dir: 90, kt: 2, gust: 0, air: 0, grip: .85 },
+  // only for the course: a steady wind from the side, and a rain that a beginner can still land in
+  side: { dir: 160, kt: 16, gust: 0, air: .15, grip: 1 }, gusty: { dir: 130, kt: 14, gust: 6, air: .4, grip: .65 } };
 // three waves that never line up, between -1 and 1, around zero; T is about how long one push takes, in seconds
 const noise = (t, T, k) => { const w = 6.2832 * t / T; return (Math.sin(w + k) + .7 * Math.sin(w * 1.618 + k * 2.3) + .5 * Math.sin(w * .447 + k * 4.1)) / 1.75; };
 // the airliners know a wind that grows with height, and feel a quarter of it at the runway; the ship turns into its own wind

@@ -30,7 +30,7 @@ or any key skips him, and he stays away if your system asks for less motion.
 
 ## What you can do
 
-- **Guide**: twelve chapters on the A320 and the 737, thirteen on the E190, fourteen in the front seat of the F-14, seventeen in the back, twenty-four on the A-29 (eleven of them the course),
+- **Guide**: twelve chapters on the A320 and the 737, thirteen on the E190, fourteen in the front seat of the F-14, seventeen in the back, thirty on the A-29 (seventeen of them the course),
   fifteen on the F-5, sixteen on the Mirage. Each step marks a control in yellow, says what to
   do and why, waits for you, and checks the aeroplane itself. "Do it for me"
   shows the move when you are stuck.
@@ -54,6 +54,11 @@ What holds an aeroplane up, flying level, turning, climbing and descending, spee
 landing, and at last the whole circuit alone. You hold the stick; each step waits
 until the aeroplane really does what the words ask. The welcome page has a button straight to it.
 
+Part two is six more lessons, each with its own hour and weather: wind from the side, gusts and rain, a storm
+and the promise to go around at 500 ft, landing at night, fog on instruments alone, and at last rain, wind and
+night together. In the course the aeroplane waits while you read. If a flight ends badly, in this or any other
+guide, you can try the same step again.
+
 ### The pilot's book
 
 ![Drawings from the book: the four forces, a flying and a stalled wing, and the circuit around a runway](media/book.png)
@@ -72,7 +77,7 @@ real thing from the cockpit. The last page is a logbook: it writes down the last
 In **Fly** you choose dawn, day, dusk or night, and fair, cloudy, rain, storm or fog. The
 airliners have a windshield now. Outside there are towns that light up, runway
 lamps in their real colours, clouds and their shadows, rain on the glass; inside, sun that crosses the panel, dim light at night, and a
-seat that moves a little (not if your system asks for less motion). The guide and the test are always on a clear day.
+seat that moves a little (not if your system asks for less motion). The guide and the test are always on a clear day, except part two of the course.
 
 The weather pushes too. Clouds bring small bumps; rain, gusts from the side and wet brakes; a storm, jumps
 of about ten knots that you should not chase. A line under the buttons gives the wind, the gusts, how

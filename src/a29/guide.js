@@ -154,9 +154,13 @@ export const CHAPTERS = [
     S('parkbrk', ['Stop with the striped handle.', 'Pare com a alça listrada.'], ['It has its own pressure, for exactly this day.', 'Ela tem pressão própria, exatamente para este dia.'], a => a.roll < .5, tap('parkbrk'), { area: 'whole', wait: true, slow: true })] },
 ];
 import { lessons } from './school.js';
-export const SCHOOL = lessons({ S, Q, R, pick, nose, level, speed, to, glide, c }); CHAPTERS.unshift(...SCHOOL);
-export const SECTIONS = [['school', SCHOOL.map(k => k.id)], ['basics', ['first', 'byhand', 'slow']], ['flight', ['wake', 'start', 'ready', 'takeoff', 'out', 'home', 'land', 'sleep']], ['trouble', ['gen', 'fire']]];
+import { lessons2 } from './school2.js';
+import { blow } from '../gusts.js';
+// in the course the aeroplane waits while there is something to read (still), and part two brings its own weather
+const tools = { S, Q, R, pick, nose, level, speed, to, glide, c }, still = k => ({ ...k, still: true }); export const SCHOOL = lessons(tools).map(still), SCHOOL2 = lessons2(tools).map(still); CHAPTERS.unshift(...SCHOOL, ...SCHOOL2);
+export const SECTIONS = [['school', SCHOOL.map(k => k.id)], ['school2', SCHOOL2.map(k => k.id)], ['basics', ['first', 'byhand', 'slow']], ['flight', ['wake', 'start', 'ready', 'takeoff', 'out', 'home', 'land', 'sleep']], ['trouble', ['gen', 'fire']]];
 export const chapter = id => CHAPTERS.find(k => k.id === id), spotsOf = s => s.spots || [s.spot];
 export function assist(a, ui, s, first) { const h = helper(a, ui); if (first && s.does) s.does(a, ui, h); s.fly?.(a, h); }
-export function finish(a, ui, s, max = 1500) { if (!s.ok) return true; if (s.ready) for (let k = 0; k < max * 20 && !s.ready(a); k++) P.step(a, .05); let held = 0; for (let k = 0; k < max * 20; k++) { assist(a, ui, s, k === 0); P.step(a, .05); if (s.ok(a, ui)) { held += .05; if (held >= (s.hold || .1)) { a.stick.x = a.stick.y = 0; a.brakePedal = 0; return true; } } else held = 0; if (a.over) return false; } return false; }
-export const begin = k => P.scene(...[k.scene].flat());
+const tick = a => { P.step(a, .05); if (a.air) blow(a, 'a29', a.air[2], .05); };
+export function finish(a, ui, s, max = 1500) { if (!s.ok) return true; if (s.ready) for (let k = 0; k < max * 20 && !s.ready(a); k++) tick(a); let held = 0; for (let k = 0; k < max * 20; k++) { assist(a, ui, s, k === 0); tick(a); if (s.ok(a, ui)) { held += .05; if (held >= (s.hold || .1)) { a.stick.x = a.stick.y = 0; a.brakePedal = 0; return true; } } else held = 0; if (a.over) return false; } return false; }
+export const begin = k => { const a = P.scene(...[k.scene].flat()); a.air = k.air; if (k.air) blow(a, 'a29', k.air[2], 0); return a; };
