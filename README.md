@@ -365,6 +365,20 @@ The sounds follow the logic of the real ones, but they are not recordings, and
 their pitch and rhythm were not checked against an aeroplane. On an A320,
 "rotate" is said by the other pilot.
 
+## Fly over the map
+
+![A Super Tucano flies past the Sugarloaf, over Rio de Janeiro drawn as an old paper map in relief](media/chart.gif)
+
+Out of the cockpit: `map.html` is Rio de Janeiro as an old paper map that you can fly over. There is nothing to learn first.
+
+- **Seven aeroplanes**, two airports (Santos Dumont and Galeão), and starts over the sea or about to land.
+- **Twelve places to find**, from the Sugarloaf to Paquetá island. The page says how far the next one is and to which side.
+- **T** lets the aeroplane do the tour by itself. **M** opens the flat map: click a place to be led to it. **V** looks from inside. **P** pauses.
+- **Three papers:** old map, night and rubber stamp.
+- Arrows for the stick, **W** and **S** for power, **B** for the brake; on a phone, the pad and the buttons.
+
+The coast, the hills and the avenues were put down by hand and simplified, and the small streets are made up, so it is no good for navigation. The flying is simple on purpose: the cockpits have the real thing. The look is a tribute to [CarDOSgraphy](https://lab.mektxt.com/cardosgraphy/) by MEK; the map, the tiles and the code here are our own. `src/chart/land.js` is the land, `craft.js` the flying, `draw.js` the picture, `page.js` the page. `node tools/chart.mjs` makes the two pictures again.
+
 ## Just for fun: a flying saucer
 
 ![The classic oval saucer lifts a cow in a green beam, over a farm at night](media/ufo.gif)

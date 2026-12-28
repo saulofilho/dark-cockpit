@@ -1,0 +1,20 @@
+// The map: the world is where it should be, every aeroplane takes off, the tour finds all twelve places, a landing works, pictures come out.
+import * as C from '../src/chart/craft.js';
+import * as D from '../src/chart/draw.js';
+import * as M from '../src/chart/land.js';
+let n = 0, bad = 0; const ok = (v, s) => { n++; if (!v) { bad++; console.error('  ✗ chart:', s); } }, D30 = 1 / 30, { K } = M;
+const near = (id, r) => { const p = M.PLACES.find(q => q.id === id); let h = 0; for (let x = -r; x <= r; x += 60) for (let y = -r; y <= r; y += 60) h = Math.max(h, M.topAt(p.x + x, p.y + y)); return h; };
+for (const [id, a, b] of [['sugar', 340, 460], ['cristo', 560, 800], ['gavea', 700, 950], ['tijuca', 850, 1150]]) ok(near(id, 200) >= a && near(id, 200) <= b, `${id} is ${near(id, 200)} m`);
+{ const at = (lon, lat) => M.kindAt(...M.at([lon, lat])); ok(at(-43.15, -22.92) === K.SEA, 'the bay is water'); ok(at(-43.21, -22.973) === K.SEA, 'the lagoon is water'); ok(at(-43.2, -23.02) === K.SEA, 'the ocean is water'); ok(at(-43.25, -22.9) !== K.SEA, 'the north zone is land'); }
+for (const p of M.PLACES) { ok(p.name.length === 2 && p.line.length === 2 && p.line.every(s => s.length > 12), 'words for ' + p.id); ok(M.cell(p.x, p.y) >= 0, p.id + ' is on the sheet'); }
+for (const r of M.RUNWAYS) for (let u = -r.len / 2; u <= r.len / 2; u += 30) { const x = r.x + r.ux * u, y = r.y + r.uy * u; ok(M.floor(x, y) === 4 && ![K.SEA, K.SHOAL].includes(M.kindAt(x, y)), r.id + ' runway is dry and flat at ' + u); }
+for (const id in C.TYPES) {
+  for (const from of ['gig', 'sdu']) { const a = C.make(id, from); a.thr = 1; let t = 0; for (; t < 90 && !a.over && M.floor(a.x, a.y) + 150 > a.z; t += D30) { a.stick.y = a.ground ? a.v > a.vs * 1.12 ? .8 : 0 : a.gamma < 6 ? .4 : 0; C.step(a, D30); } ok(!a.over && !a.ground, `${id} takes off from ${from} (${a.over || Math.round(t) + ' s'})`); }
+  { const a = C.make(id, 'final'); for (let t = 0; t < 240 && !a.over && !a.told?.done; t += D30) { C.comeIn(a); C.step(a, D30); } ok(a.told?.done && a.told.fpm < 700, `${id} lands (${a.over || a.told?.fpm})`); }
+  { const a = C.make(id, 'bay'), z = a.z; for (let t = 0; t < 20; t += D30) C.step(a, D30); ok(!a.over && Math.abs(a.z - z) < 40, `${id} flies level hands off (${Math.round(a.z - z)} m)`); }
+}
+for (const id of ['a29', 'a320', 'm3']) { const a = C.make(id, 'bay'); a.tour = true; let t = 0; for (; t < 2400 && !a.over && a.seen.length < M.PLACES.length; t += D30) C.step(a, D30); ok(!a.over && a.seen.length === M.PLACES.length, `${id} tour: ${a.over || 'flying'}, ${a.seen.length} places in ${Math.round(t)} s, missing ${M.PLACES.filter(p => !a.seen.includes(p.id)).map(p => p.id)}`); }
+{ const a = C.make('a29', 'sdu'); a.tour = true; for (let t = 0; t < 60; t += D30) C.step(a, D30); ok(!a.over && !a.ground, 'the tour takes off from Santos Dumont: ' + a.over); }
+{ const a = C.make('f14', 'bay'); a.hdg = 180; a.thr = 1; for (let t = 0; t < 200; t += D30) C.step(a, D30); ok(!a.over && M.cell(a.x, a.y) >= 0, 'it stays on the sheet'); } { const a = C.make('a29', 'bay'); a.stick.y = -1; for (let t = 0; t < 30; t += D30) C.step(a, D30); ok(a.over === 'water', 'down into the sea ends it'); } { const a = C.make('b738', 'bay'); a.thr = 0; let s = false; for (let t = 0; t < 60 && !a.over; t += D30) { a.stick.y = .6; C.step(a, D30); s ||= C.slow(a); } ok(s, 'too slow is said'); }
+for (const th in D.THEMES) { const W = 160, H = 100, o = new Uint32Array(W * H), l = D.look(th), a = C.make('e190', 'bay'); a.floor = M.floor(a.x, a.y); const c = { x: a.x, y: a.y, z: a.z + 9, hdg: a.hdg, roll: 9, pit: -5, f: 128 }; D.scene(o, W, H, c, l, 1); D.things(o, W, H, c, l, 1); D.plane(o, W, H, { ...c, x: a.x - Math.sin(a.hdg * C.RAD) * 74, y: a.y - Math.cos(a.hdg * C.RAD) * 74 }, a, l, 74); ok(o.every(v => v >>> 24 === 255), th + ': no holes'); ok(new Set(o).size > 6, th + ': drawn'); D.sheet(o, W, H, a.x, a.y, 2, l, 0); ok(o.every(v => v >>> 24 === 255), th + ': flat sheet'); }
+console.log(`${bad ? '✗' : '✓'} chart: ${n - bad}/${n}`); process.exit(bad ? 1 : 0);

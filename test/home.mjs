@@ -13,5 +13,5 @@ for (const [id, name, line, all] of list) { two(line, id); ok(name, id + ' name'
 for (const k in TEXT) if (k === 'ways') TEXT.ways.forEach(w => w.forEach(v => two(v, 'ways'))); else two(TEXT[k], k);
 H.paint(); for (const L of [0, 1]) for (let p = 0; p <= 3; p += .25) { H.doorway(p, p, L); let holes = 0; for (let y = 0; y < H.VH; y++) for (let x = 0; x < H.VW; x++) if (!px[y * W + x]) holes++; ok(!holes, `door ${p}: ${holes} holes`); }
 { const C = await import('../src/captain.js'); for (const still of [true, false]) for (let t = 0; t <= C.LONG; t += .2) { px.fill(0); C.captain(t, { name: 'F-5E TIGER II', still }); let holes = 0; for (let y = 0; y < C.CH; y++) for (let x = 0; x < C.CW; x++) if (!px[y * W + x]) holes++; ok(!holes, `captain ${t.toFixed(1)}: ${holes} holes`); } }
-{ const { EXTRA } = await import('../src/fleet.js'); for (const k in EXTRA) two(EXTRA[k], 'extra ' + k); drawn('ufo'); ok(PLACES.length === list.length + 1, 'a picture for everyone'); }
+{ const { EXTRA, CHART } = await import('../src/fleet.js'); for (const k in CHART) two(CHART[k], 'chart ' + k); for (const k in EXTRA) two(EXTRA[k], 'extra ' + k); drawn('ufo'); ok(PLACES.length === list.length + 1, 'a picture for everyone'); }
 console.log(bad ? `home: ${bad} of ${n} failed` : `home all good: ${n} checks`); process.exit(bad ? 1 : 0);

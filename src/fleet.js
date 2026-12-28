@@ -12,6 +12,7 @@ export const FLEET = [
     ['m3', 'Mirage III', ['A triangle with one big engine, a throttle that twists, and a panel that speaks French.', 'Um triângulo com um motor grande, uma manete que gira e um painel que fala francês.'], 16]] },
 ];
 // not in any manual, and not counted with the others
+export const CHART = { title: ['Out of the cockpit', 'Fora da cabine'], name: ['Fly over the map', 'Voar sobre o mapa'], line: ['Rio de Janeiro as an old paper map in relief. Take off from Santos Dumont, find twelve places, land at either airport.', 'O Rio de Janeiro como um mapa antigo em relevo. Decole do Santos Dumont, ache doze lugares e pouse em um dos dois aeroportos.'] };
 export const EXTRA = { title: ['Just for fun', 'Só pela brincadeira'], name: ['Flying saucer', 'Disco voador'], line: ['The classic oval one. It counts in sixes, turns 90° at once, and borrows a cow.', 'O oval, bem clássico. Conta de seis em seis, faz curva de 90° na hora e pega uma vaca emprestada.'] };
 export const TEXT = {
   enter: ['Open the door', 'Abrir a porta'], hello: ['Welcome aboard', 'Boas-vindas a bordo'],
