@@ -408,6 +408,19 @@ runway in front of you, from either side of both airports. The hills are solid: 
 panel says what is near and where. The hour, the wind and the rain work here too, and the landing goes to your notebook.
 `src/a29/rio.js` is the airports and the ground, `src/a29/riowin.js` the view, and `node tools/janeiro.mjs` makes the picture.
 
+### Missions from the cockpit
+
+![A red and white ring in the A-29's glass, low over the sea beside the beach, with the next ring behind it](media/cabin.png)
+
+Four missions with the whole A-29, at the top of **Fly**. Each gives up to three stars, and **Show me how** flies it for you with the same stick and lever.
+
+- **Around the Christ:** one turn, less than 2.2 km away, between 2,400 and 3,200 feet.
+- **Race along the beaches:** eight rings from Leme to São Conrado. The next one waits behind, drawn thin.
+- **From one airport to the other:** off from Santos Dumont, around to the west, and into Galeão with the needles.
+- **The engine stops:** 3,400 feet over the bay with the glass dark. Hold 120 kt, pull EMER GEAR, and land.
+
+The line under the panel says where to look and how it is going. Missions are always by day in calm weather. The stars go to the notebook, and a landing is explained as usual; a demonstration gives neither. `src/a29/missions.js` has all four.
+
 ### The missions
 
 ![A Super Tucano about to fly through a red and white ring in front of Copacabana](media/missions.png)
@@ -478,7 +491,7 @@ cloudy sky; `WEATHER=rain node test/hand.mjs` or `WEATHER=storm` show how much h
 `test/replay.mjs` films the landings and checks the picture from both cameras, and `test/ufo.mjs` flies the saucer's lesson.
 `test/chart.mjs` checks the map: the hills have about their real height, the runways are dry and flat, all seven aeroplanes take off
 from both airports, land at Galeão and fly level hands off, and the tour finds all twelve places. `test/missions.mjs` flies every mission to three stars with a simulated pilot, and
-checks that none can be won with hands off. `test/janeiro.mjs` takes the A-29 off from Santos Dumont in every
+checks that none can be won with hands off. `test/cabin.mjs` does the same with the four missions of the cockpit. `test/janeiro.mjs` takes the A-29 off from Santos Dumont in every
 weather and lands it on all four runway ends. `test/progress.mjs` and `test/gamepad.mjs` check the notebook and the controller.
 
 `node tools/media.mjs` redraws most of the pictures above; `tools/fleet.mjs`, `tools/replay.mjs`, `tools/ufo.mjs` and `tools/chart.mjs` make their own, and `node tools/box.mjs` and then `node tools/box3d.mjs` the cartridge box (all need ffmpeg).
@@ -714,7 +727,8 @@ on them.
 - Flying all of them by hand, and correcting what feels wrong.
 - Trying everything on real phones: so far they were only simulated.
 - Trying the controller with real ones: so far it was only simulated.
-- Rio from the other cockpits, the missions from inside the A-29, and pedals on the ground.
+- Rio from the other cockpits, and pedals on the ground.
+- The cockpit missions flown by people: their times and limits were set with a simulated pilot.
 - A pilot to read the words and the limits.
 
 Pixel fonts: Precinct and Marquee, SIL Open Font License (`fonts/OFL.txt`).

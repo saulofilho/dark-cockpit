@@ -52,6 +52,5 @@ export const MISSIONS = [
 export function begin(m) { const a = C.make(m.plane, m.start || 'bay'); a.hold = undefined; a.job = m.id; if (m.set) { a.gamma = 0; m.set(a); } return { m, a, s: { t: 0, i: 0, miss: 0 }, demo: false, over: null }; }
 // one step of the flight and of the mission
 export function step(run, dt) { const { m, a, s } = run; if (run.over) return; if (run.demo) m.show(a, s); C.step(a, dt); s.t += dt; if (a.over) { run.over = { stars: 0, why: null }; return; } run.over = m.tick(a, s, dt) || null; }
-// what is kept: the most stars, and with the same stars the best number
-export function keep(all, id, r) { const o = all[id]; if (!r.stars || o && (o.s > r.stars || o.s === r.stars && (r.less || r.n === undefined ? o.n <= r.n : o.n >= r.n))) return all; return { ...all, [id]: { s: r.stars, n: r.n } }; }
+export { keep } from '../stars.js';
 export const total = all => MISSIONS.reduce((n, m) => n + (all[m.id]?.s || 0), 0);
