@@ -24,7 +24,7 @@ export function recorder(id, P) {
 const tilt = (p, R) => Math.atan(p.h * FT / Math.max(p.d, 20)) * 57.2958 - R.slope;
 // what to say. Each row: [subject, 0 good / 1 so-so / 2 bad, sentence, advice]
 export function judge(q, P) {
-  const R = road(q.id, P), rows = [], D = q.down, add = (k, n, s, tip) => rows.push([NAME[k], n, s, tip]), low = q.path.filter(p => p.h < 520 && p.h > (R.sea ? 25 : 60) && p.d > 60);
+  const R = road(q.id, P), rows = [], D = q.down, add = (k, n, s, tip) => rows.push([NAME[k], n, s, tip, k]), low = q.path.filter(p => p.h < 520 && p.h > (R.sea ? 25 : 60) && p.d > 60);
   if (q.over) add('end', 2, OVER[q.over] || OVER.HARD, TIP[q.over] || TIP.HARD);
   if (D && D.gear < 1) add('end', 2, OVER['GEAR UP'], TIP['GEAR UP']);
   if (low.length > 5) {

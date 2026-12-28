@@ -100,6 +100,13 @@ Above the drawing the landing plays again, seen from outside: from the side to s
 the centre line. It keeps the hour and the weather you flew in, slows down at the touch, and has a bar to stop at any moment (`src/replay.js`).
 It repeats what the simulator wrote down ten times a second; flaps, spoilers and reversers do not move in it. `node tools/replay.mjs` makes the picture.
 
+### Your notebook
+
+Every landing you fly by hand in **Fly** or **Without help** goes to the notebook, worth 0 to 100 points: speed, path, touch,
+place and centre line, the same five things the explanation above looks at. It draws the last thirty, compares the last
+five with the five before, names the fault that repeats most and links to the lesson that treats it. It also keeps the
+stars of the missions. Automatic landings and the guide do not count. Open it from the welcome page. It stays in your browser, and you can erase it.
+
 ### An engine stops at V1
 
 The last chapter of the A320 and of the 737 is the take-off every airline pilot practises: engine 1 stops as you
@@ -345,6 +352,10 @@ push, pull. Drag to move, wheel or pinch to zoom. Arrow keys are the stick (down
 pulls the nose up), B is the brakes, and your keyboard types into the flight computer when
 it fills the view. Escape goes back to the whole panel.
 
+A video-game controller works in the cockpits and over the map: the left stick flies (towards you raises the nose), the right
+trigger adds power and the left one takes it away, A brakes, Start pauses. In the cockpits the levers stop at each notch until you let the
+trigger go. Press any button once so that the browser sees it. The back seat of the F-14 has no stick, so there it does nothing.
+
 ![The whole panel](media/panel.png)
 
 ### Sound
@@ -381,9 +392,18 @@ Out of the cockpit: `map.html` is Rio de Janeiro as an old paper map that you ca
 - **Twelve places to find**, from the Sugarloaf to Paquetá island. The page says how far the next one is and to which side.
 - **T** lets the aeroplane do the tour by itself. **M** opens the flat map: click a place to be led to it. **V** looks from inside. **P** pauses.
 - **Three papers:** old map, night and rubber stamp.
-- Arrows for the stick, **W** and **S** for power, **B** for the brake; on a phone, the pad and the buttons.
+- **Eleven missions**, below.
+- Arrows for the stick, **W** and **S** for power, **B** for the brake; on a phone, the pad and the buttons; or a [controller](#hands).
 
-The coast, the hills and the avenues were put down by hand and simplified, and the small streets are made up, so it is no good for navigation. The flying is simple on purpose: the cockpits have the real thing. The look is a tribute to [CarDOSgraphy](https://lab.mektxt.com/cardosgraphy/) by MEK; the map, the tiles and the code here are our own. `src/chart/land.js` is the land, `craft.js` the flying, `draw.js` the picture, `page.js` the page. `node tools/chart.mjs` makes the two pictures again.
+The coast, the hills and the avenues were put down by hand and simplified, and the small streets are made up, so it is no good for navigation. The flying is simple on purpose: the cockpits have the real thing. The look is a tribute to [CarDOSgraphy](https://lab.mektxt.com/cardosgraphy/) by MEK; the map, the tiles and the code here are our own. `src/chart/land.js` is the land, `craft.js` the flying, `draw.js` the picture, `missions.js` the missions, `page.js` the page. `node tools/chart.mjs` makes the three pictures again.
+
+### The missions
+
+![A Super Tucano about to fly through a red and white ring in front of Copacabana](media/missions.png)
+
+Each one gives up to three stars: take off, bring it home, fly around the Christ, go from one airport to the other, race
+through rings along the beaches, follow the bridge, land in a wind from the side, cross four peaks in an F-14, stop an A320 on the short
+runway of Santos Dumont, glide in without an engine, and find Galeão at night in a 737. **Show me first** flies it for you, without stars.
 
 ## Just for fun: a flying saucer
 
@@ -446,7 +466,8 @@ cloudy sky; `WEATHER=rain node test/hand.mjs` or `WEATHER=storm` show how much h
 `test/sky.mjs` draws each cockpit at every hour and in every weather, looking for holes in the picture.
 `test/replay.mjs` films the landings and checks the picture from both cameras, and `test/ufo.mjs` flies the saucer's lesson.
 `test/chart.mjs` checks the map: the hills have about their real height, the runways are dry and flat, all seven aeroplanes take off
-from both airports, land at Galeão and fly level hands off, and the tour finds all twelve places.
+from both airports, land at Galeão and fly level hands off, and the tour finds all twelve places. `test/missions.mjs` flies every mission to three stars with a simulated pilot, and
+checks that none can be won with hands off. `test/progress.mjs` and `test/gamepad.mjs` check the notebook and the controller.
 
 `node tools/media.mjs` redraws most of the pictures above; `tools/fleet.mjs`, `tools/replay.mjs`, `tools/ufo.mjs` and `tools/chart.mjs` make their own, and `node tools/box.mjs` and then `node tools/box3d.mjs` the cartridge box (all need ffmpeg).
 
@@ -464,7 +485,8 @@ The book's rules (three miles for each thousand feet, half the speed times ten, 
 pilots' rules of thumb. Its speeds are this simulator's. The sizes and first-flight years are rounded public figures.
 The engine failure is simplified too: the pedals are done for you, the 737's two levers move together, and the steps are a
 short version of the real checklists. The saucer is made up from end to end.
-Over the map all aeroplanes share one short model with their own speeds: no wind, no flaps, no systems, and wheels that come down by themselves.
+Over the map all aeroplanes share one short model with their own speeds: no wind, no flaps, no systems, and wheels that come down by themselves. The wind of one mission is steady, with small gusts.
+The points of the notebook and the stars are round numbers chosen for learning.
 The limits used to judge a landing (how far from the path, how fast, how hard) are round numbers chosen for learning, not an airline's.
 Weather is simplified: three waves for the gusts, one wind for each kind of weather, weaker brakes when wet. There is
 no ice, no wind shear near the ground and no sliding sideways, and on the runway the aeroplane keeps its line by itself. The ship turns into
@@ -678,7 +700,7 @@ on them.
 
 - Flying all of them by hand, and correcting what feels wrong.
 - Trying everything on real phones: so far they were only simulated.
-- Showing whether your landings get better from one to the next.
+- Trying the controller with real ones: so far it was only simulated.
 - A trip between two airports in the cockpits, and pedals on the ground.
 - A pilot to read the words and the limits.
 

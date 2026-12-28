@@ -6,6 +6,8 @@ import { blow, report } from './gusts.js';
 import { spreads, TEXT as BT } from './book.js';
 import { ease, fine } from './touch.js';
 import * as D from './debrief.js';
+import * as PG from './progress.js';
+import * as GP from './gamepad.js';
 import { screening } from './replay.js';
 // one aircraft for each visit: the address says which, and the last one is remembered
 const ask0 = new URLSearchParams(location.search), PLANES = [['a320', 'A320'], ['b738', '737-800'], ['e190', 'E190'], ['f14', 'F-14A'], ['rio', 'F-14A RIO'], ['a29', 'A-29'], ['f5', 'F-5E'], ['m3', 'Mirage III']], memo = (() => { try { return localStorage.getItem('darkcockpit.plane'); } catch { return null; } })();
@@ -224,10 +226,11 @@ bookEl.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Es
 // every landing is written down, whoever flew it by hand
 let flew = null; function landings() { const g = a.ground, v = flew; flew = { a, g, alt: a.alt, t: a.t, vs: v?.a === a && a.t > v.t ? (a.alt - v.alt) / (a.t - v.t) : 0 }; if (v?.a !== a || v.g || !g || a.over || PLANE === 'rio') return; hit = Math.min(1, Math.abs(v.vs) / 4); if (tab !== 'fly' && !solo && !G?.c.pad) return; const d = new Date(), l = LOG(); l.unshift({ d: `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`, n: PLANES.find(p => p[0] === PLANE)[1], f: Math.round(Math.abs(v.vs) * 196.85), k: Math.round(P.cas(a)), w: Air.sky.weather }); store.set('log', JSON.stringify(l.slice(0, 14))); }
 // when a landing in Fly is over, the panel explains it. Rolling again, or another situation, puts it away
-let told = null, note = null; function explain() { if (PLANE === 'rio') return; note ||= D.recorder(PLANE, P); const q = note(a); if (q && tab === 'fly' && !G && !solo) { told = { q, a, sky: { ...Air.sky } }; a.brakePedal = 0; stick(0, 0); render(); settleTop(); } }
+let told = null, note = null, byHand = null; function explain() { if (PLANE === 'rio') return; note ||= D.recorder(PLANE, P); if (byHand?.a !== a) byHand = { a, t: -999 }; if (!a.ground && Math.hypot(a.stick.x, a.stick.y) > .03) byHand.t = a.t; const q = note(a); if (q && !G && (tab === 'fly' || solo) && (q.down?.t ?? a.t) - byHand.t < 60) store.set('progress', JSON.stringify(PG.add(PG.read(store.get('progress')), PG.entry(q, D.judge(q, P), { w: Air.sky.weather })))); if (q && tab === 'fly' && !G && !solo) { told = { q, a, sky: { ...Air.sky } }; a.brakePedal = 0; stick(0, 0); render(); settleTop(); } }
+function notebook() { const l = PG.read(store.get('progress')), w = PG.words(l, L); if (!w) return null; const k = w.q.worst?.k, go = k && el('a', { href: '?plane=a29&chapter=' + PG.LESSON[k] }, PG.SAY.lesson[L] + ' ›'); return el('div', { className: 'notes' }, el('h3', {}, PG.SAY.title[L]), leaf({ pic: PG.chart(l) }), el('p', {}, w.trend), w.worst && el('p', {}, w.worst, ' ', go), el('p', {}, el('a', { href: './#notebook' }, ['Open the whole notebook', 'Abrir o caderno inteiro'][L] + ' ›'))); }
 function toldView() {
   if (told?.a !== a) return null; const { q } = told, v = D.judge(q, P), n = q.scene; return el('section', { className: 'told', 'aria-label': t('toldL') }, el('h3', {}, t('toldL')), (told.film ||= {})[L] ||= screening(q, P, L, told.sky, calm.matches), q.path.length > 5 && leaf({ pic: D.draw(q, P, L) }), q.path.length > 5 && el('p', { className: 'hint' }, t('toldKey')),
-    el('dl', {}, v.rows.flatMap(([k, m, s]) => [el('dt', {}, el('i', { className: 'm' + m }, ['●', '◐', '○'][m]), k[L]), el('dd', {}, s[L])])), el('p', { className: 'verdict ' + (v.good ? 'good' : '') }, el('b', {}, t(v.good ? 'toldGood' : 'toldNext')), el('span', {}, v.tip[L])), el('div', { className: 'row' }, n && btn(t('toldAgain'), () => { setScene(n); render(); }), btn(t('toldClose'), () => { told = null; render(); })));
+    el('dl', {}, v.rows.flatMap(([k, m, s]) => [el('dt', {}, el('i', { className: 'm' + m }, ['●', '◐', '○'][m]), k[L]), el('dd', {}, s[L])])), el('p', { className: 'verdict ' + (v.good ? 'good' : '') }, el('b', {}, t(v.good ? 'toldGood' : 'toldNext')), el('span', {}, v.tip[L])), notebook(), el('div', { className: 'row' }, n && btn(t('toldAgain'), () => { setScene(n); render(); }), btn(t('toldClose'), () => { told = null; render(); })));
 }
 let hit = 0;
 function sway(dt) { hit = Math.max(0, hit - dt * 1.6); if (calm.matches || frozen || rate > 4) { if (jolt[0] || jolt[1]) { jolt = [0, 0]; place(); } return; } const [x, y] = Air.shake(a, a.t); const n = [x, y + Math.sin(hit * 26) * hit * 9].map(v => Math.round(v * 2) / 2); if (n[0] !== jolt[0] || n[1] !== jolt[1]) { jolt = n; place(); } }
@@ -241,10 +244,15 @@ addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || e.altKey || tab
 addEventListener('keyup', e => { if (held.delete(e.key)) { if (/^b$/i.test(e.key)) a.brakePedal = 0; else keys(); } }); addEventListener('blur', () => { if (held.size) { held.clear(); keys(); } });
 
 // ---- time
+const notch = {}, STOPS = [...new Set([0, ...(P.DETENT ? Object.values(P.DETENT).filter(v => v >= 0) : []), ...(P.MIL ? [P.MIL] : []), ...(P.LEVER?.TOGA ? [P.LEVER.TOGA] : [])])]; let padOn = false, padB = false;
+function controller(dt) {
+  const p = GP.read(); if (!p) { if (padOn) { padOn = false; stick(0, 0); } if (padB) { padB = false; a.brakePedal = 0; } return; } if (reading() || PLANE === 'rio' || tab === 'read' || tab === 'test' && !solo) return; if (p.hit.start && tab === 'fly') { frozen = !frozen; render(); }
+  if (frozen) return; const on = !!(p.x || p.y); if (on) { a.demo = 0; push = null; } if (on || padOn) stick(p.x, p.y); padOn = on; if (p.brake !== padB) { padB = p.brake; a.brakePedal = padB ? 1 : 0; } const to = GP.lever(a.lever, p.power, dt, STOPS, notch); if (p.power && to !== a.lever) P.act(a, 'lever', to);
+}
 let last = 0, due = 0, acc = 0; const callEl = $('#call');
 function frame(now) {
   requestAnimationFrame(frame); const dt = Math.min(.1, (now - last) / 1000 || 0); last = now; const m = 1 - Math.exp(-dt * 9); if (Math.abs(cam.tk - cam.k) + Math.abs(cam.tx - cam.x) + Math.abs(cam.ty - cam.y) > .01) { cam.k += (cam.tk - cam.k) * m; cam.x += (cam.tx - cam.x) * m; cam.y += (cam.ty - cam.y) * m; place(); }
-  if (push) { stick(ease(a.stick.x, push[0], dt), ease(a.stick.y, push[1], dt)); if (!push[0] && !push[1] && !a.stick.x && !a.stick.y) push = null; }
+  controller(dt); if (push) { stick(ease(a.stick.x, push[0], dt), ease(a.stick.y, push[1], dt)); if (!push[0] && !push[1] && !a.stick.x && !a.stick.y) push = null; }
   if (!frozen && !reading()) { acc += dt; if (a.demo && !pts.size) { a.stick.y = a.demo; if (a.floor) a.demo = 0, stick(0, 0); } while (acc > .0333) { acc -= .0333; for (let n = 0; n < rate; n++) { P.step(a, .0333); blow(a, PLANE, pushes, .0333); landings(); explain(); if (G && tab === 'guide') watch(.0333); if (solo) soloTick(.0333); } } }
   if (G?.done && tab === 'guide' && !step()?.opts && now - G.done > 1100) next();
   due += dt; if (due < .032) return; sway(due); due = 0; if (bookOpen) { S.hear(a, false); return; } ui.now = now / 1000; const strip = cam.y > 0 || cam.area === 'overhead'; ui.over = strip && cam.y > (N.OH - (N.CEIL ?? N.OH)) * cam.k; S.hear(a, !frozen && (tab !== 'test' || !!solo)); N.draw(a, ui); g.putImageData(img, 0, N.OH); if (strip) g.putImageData(sky, 0, 0); const c = a.call && a.t - a.callT < 2.2 ? a.call : ''; if (callEl.textContent !== c) callEl.textContent = c; tickUi();
@@ -253,5 +261,5 @@ function all() { tabs(); drawAreas(); render(); if (bookOpen) drawBook(); }
 S.set(store.get('sound') !== 'off'); for (const k of ['pointerdown', 'keydown']) addEventListener(k, S.wake, true); document.addEventListener('visibilitychange', () => S.rest(document.hidden));
 drawAreas(); all(); look('whole'); place(); requestAnimationFrame(frame);
 if (WORDS[ask0.get('read')]) choose(ask0.get('read')); if (ask0.get('read')) history.replaceState(null, '', '?plane=' + PLANE);
-if (ask0.get('course') && kit.G.SCHOOL) { history.replaceState(null, '', '?plane=' + PLANE); openChapter(CHAPTERS.find(c => c.id === kit.G.SCHOOL[0].id)); }
+{ const c = CHAPTERS.find(q => q.id === ask0.get('chapter')); if (c) { history.replaceState(null, '', '?plane=' + PLANE); openChapter(c); } } if (ask0.get('course') && kit.G.SCHOOL) { history.replaceState(null, '', '?plane=' + PLANE); openChapter(CHAPTERS.find(c => c.id === kit.G.SCHOOL[0].id)); }
 window.cockpit = { Air, air, book: openBook, closeBook,  S, PLANE, solo: id => { go('test'); startSolo(TASKS.find(k => k.id === id)); }, get run() { return solo; }, chapters: CHAPTERS, open: id => openChapter(CHAPTERS.find(c => c.id === id)), get guide() { return G; }, jump: i => { G.i = i - 1; next(); }, press, reach, CONTROLS, set rate(v) { rate = v; }, get a() { return a; }, ui, scene: setScene, choose, go, quiz: startQuiz, get q() { return quiz; }, look, set frozen(v) { frozen = v; }, cam };
