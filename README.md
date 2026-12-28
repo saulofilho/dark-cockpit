@@ -397,6 +397,17 @@ Out of the cockpit: `map.html` is Rio de Janeiro as an old paper map that you ca
 
 The coast, the hills and the avenues were put down by hand and simplified, and the small streets are made up, so it is no good for navigation. The flying is simple on purpose: the cockpits have the real thing. The look is a tribute to [CarDOSgraphy](https://lab.mektxt.com/cardosgraphy/) by MEK; the map, the tiles and the code here are our own. `src/chart/land.js` is the land, `craft.js` the flying, `draw.js` the picture, `missions.js` the missions, `page.js` the page. `node tools/chart.mjs` makes the three pictures again.
 
+### Rio from the cockpit
+
+![The A-29's cockpit in a gentle turn, with the hills of Rio and Botafogo bay through the canopy](media/janeiro.png)
+
+The same map is also outside the window of the full A-29. In **Fly**, choose **Rio de Janeiro**: you start on the runway of Santos
+Dumont, with every switch, screen and rule of the real cockpit simulation, and land where you like. The points of the route
+are 01 Sugarloaf, 02 the Christ, 03 the line into Galeão, 00 Santos Dumont and 04 Galeão. The approach needles look at the
+runway in front of you, from either side of both airports. The hills are solid: **PULL UP** sounds when one is ahead. The side
+panel says what is near and where. The hour, the wind and the rain work here too, and the landing goes to your notebook.
+`src/a29/rio.js` is the airports and the ground, `src/a29/riowin.js` the view, and `node tools/janeiro.mjs` makes the picture.
+
 ### The missions
 
 ![A Super Tucano about to fly through a red and white ring in front of Copacabana](media/missions.png)
@@ -467,7 +478,8 @@ cloudy sky; `WEATHER=rain node test/hand.mjs` or `WEATHER=storm` show how much h
 `test/replay.mjs` films the landings and checks the picture from both cameras, and `test/ufo.mjs` flies the saucer's lesson.
 `test/chart.mjs` checks the map: the hills have about their real height, the runways are dry and flat, all seven aeroplanes take off
 from both airports, land at Galeão and fly level hands off, and the tour finds all twelve places. `test/missions.mjs` flies every mission to three stars with a simulated pilot, and
-checks that none can be won with hands off. `test/progress.mjs` and `test/gamepad.mjs` check the notebook and the controller.
+checks that none can be won with hands off. `test/janeiro.mjs` takes the A-29 off from Santos Dumont in every
+weather and lands it on all four runway ends. `test/progress.mjs` and `test/gamepad.mjs` check the notebook and the controller.
 
 `node tools/media.mjs` redraws most of the pictures above; `tools/fleet.mjs`, `tools/replay.mjs`, `tools/ufo.mjs` and `tools/chart.mjs` make their own, and `node tools/box.mjs` and then `node tools/box3d.mjs` the cartridge box (all need ffmpeg).
 
@@ -486,6 +498,7 @@ pilots' rules of thumb. Its speeds are this simulator's. The sizes and first-fli
 The engine failure is simplified too: the pedals are done for you, the 737's two levers move together, and the steps are a
 short version of the real checklists. The saucer is made up from end to end.
 Over the map all aeroplanes share one short model with their own speeds: no wind, no flaps, no systems, and wheels that come down by themselves. The wind of one mission is steady, with small gusts.
+Seen from the A-29, Rio has the full simulation, but the approach guidance is invented: the real airports do not have it on every runway.
 The points of the notebook and the stars are round numbers chosen for learning.
 The limits used to judge a landing (how far from the path, how fast, how hard) are round numbers chosen for learning, not an airline's.
 Weather is simplified: three waves for the gusts, one wind for each kind of weather, weaker brakes when wet. There is
@@ -701,7 +714,7 @@ on them.
 - Flying all of them by hand, and correcting what feels wrong.
 - Trying everything on real phones: so far they were only simulated.
 - Trying the controller with real ones: so far it was only simulated.
-- A trip between two airports in the cockpits, and pedals on the ground.
+- Rio from the other cockpits, the missions from inside the A-29, and pedals on the ground.
 - A pilot to read the words and the limits.
 
 Pixel fonts: Precinct and Marquee, SIL Open Font License (`fonts/OFL.txt`).

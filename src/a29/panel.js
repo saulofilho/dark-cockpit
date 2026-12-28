@@ -4,6 +4,7 @@ import * as S from '../world.js';
 import { BLK, KNOB, seed, knob } from '../panel.js';
 import * as P from './plane.js';
 import * as Q from './screens.js';
+import { rio } from './riowin.js';
 const { clamp, RAD, FT, NM } = P, { HUD, EYE, DEG, INK, DIM, GR, LEFT, RIGHT, YEL } = Q;
 export const OH = 1, top = new Uint32Array(W);              // no ceiling: only the canopy
 const BL = [[36, 42, 50], [58, 66, 76], [80, 90, 102], [98, 109, 122], [116, 128, 141], [138, 150, 162], [168, 178, 187]].map(c => rgb(...c)), DK = [[8, 9, 11], [16, 18, 20], [26, 28, 31], [38, 41, 45], [54, 58, 63], [78, 83, 88]].map(c => rgb(...c)), LG = [[96, 102, 108], [128, 135, 141], [160, 167, 172], [186, 192, 196]].map(c => rgb(...c)), RED = rgb(170, 34, 28), WHT = rgb(214, 218, 214), TEAL = rgb(56, 128, 140);
@@ -82,6 +83,7 @@ export function outside(a) {
   if (!SEEN) { SEEN = []; for (let y = 0; y < 400; y += 2) for (let x = 0; x < W; x += 2) if (!(base[y * W + x] && base[y * W + x + 1] && base[(y + 1) * W + x] && base[(y + 1) * W + x + 1])) SEEN.push(y * W + x); }
   const kc = cs / DEG, ks = sn / DEG, tilt = a.pitch + dip, steep = .1 + hi * .1;
   S.look(a, { ex: EYE[0], ey: EYE[1], deg: DEG, eye: a.alt + 2.6, day: SKYC, water: false, rows: 400, near: 1500 });
+  if (a.map) { rio(a, { ex, ey, deg: DEG, rows: 400, seen: SEEN }); clip(0, 0, W, 400); S.glass(px); clip(); return; }
   for (const p of SEEN) { const x = p % W, y = (p - x) / W, i = x - ex, j = y - ey, e = i * ks - j * kc + tilt, u = i * kc + j * ks + a.hdg, b = bayer(x >> 1, y >> 1); let c;
     if (e > 0) c = S.above(u, e, b);
     else { const d = Math.min(120000, eye / Math.max(.0006, Math.tan(Math.min(80, dip - e) * RAD))), ur = u * RAD, X = a.x + d * Math.sin(ur), Y = a.y + d * Math.cos(ur), haze = clamp(Math.log2(d / 2500) * .95, 0, 4), k = 2 ** Math.max(2, Math.ceil(Math.log2(d / 46))), g = seed(Math.floor(X / k), Math.floor(Y / k)), near = Math.abs(Y) < 420 && X > -900 && X < 3400, rv = Math.abs(Y - river(X)) < 170 + 60 * Math.sin(X / 900);
