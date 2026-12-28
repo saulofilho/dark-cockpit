@@ -408,6 +408,16 @@ runway in front of you, from either side of both airports. The hills are solid: 
 panel says what is near and where. The hour, the wind and the rain work here too, and the landing goes to your notebook.
 `src/a29/rio.js` is the airports and the ground, `src/a29/riowin.js` the view, and `node tools/janeiro.mjs` makes the picture.
 
+### Looking to the side
+
+![The view to the left from the A-29: the wing with its roundel, the canopy rail, and the Christ on his hill beyond the wing tip](media/side.png)
+
+In the A-29, hold **Q** or **E** to look over the left or the right wing, or use the two buttons above the panel; on a controller, the shoulder buttons. Let go and the panel comes back. It works in Fly, in the guide and in the flights without help, with every hour and weather, over the forest and over Rio.
+
+When the wing on that side goes down, your head goes up a little, so what you are circling stays in sight. The instruments are behind you then, so speed, height and bank are written under the picture. A real pilot would look back at the panel, or read them in the glass.
+
+The eyes point 80° away from the nose. `src/a29/side.js` turns that into a heading, a pitch and a bank of its own, and the same window code draws the world. `test/side.mjs` checks it.
+
 ### Missions from the cockpit
 
 ![A red and white ring in the A-29's glass, low over the sea beside the beach, with the next ring behind it](media/cabin.png)
@@ -727,7 +737,7 @@ on them.
 - Flying all of them by hand, and correcting what feels wrong.
 - Trying everything on real phones: so far they were only simulated.
 - Trying the controller with real ones: so far it was only simulated.
-- Rio from the other cockpits, and pedals on the ground.
+- Pedals on the ground, a Cessna 172, and Rio and the side view in the other cockpits.
 - The cockpit missions flown by people: their times and limits were set with a simulated pilot.
 - A pilot to read the words and the limits.
 

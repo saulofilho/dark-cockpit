@@ -4,7 +4,7 @@ import { sky } from '../world.js';
 import * as D from '../chart/draw.js';
 import { ENDS, along } from './rio.js';
 import { pack } from '../solid.js';
-const RAD = Math.PI / 180, R = 380, N = R * 2, buf = new Uint32Array(N * N), lo = new Int16Array(N), hi = new Int16Array(N), FAR = { fair: 9500, cloudy: 9500, rain: 6000, storm: 3800, fog: 700 }, RED = pack([236, 60, 44]), WHITE = pack([255, 252, 236]), WARM = pack([255, 214, 130]), GREEN = pack([70, 220, 120]);
+const RAD = Math.PI / 180, R = 500, N = R * 2, buf = new Uint32Array(N * N), lo = new Int16Array(N), hi = new Int16Array(N), FAR = { fair: 9500, cloudy: 9500, rain: 6000, storm: 3800, fog: 700 }, RED = pack([236, 60, 44]), WHITE = pack([255, 252, 236]), WARM = pack([255, 214, 130]), GREEN = pack([70, 220, 120]);
 export function rio(a, { ex, ey, deg, rows, seen }) {
   const b = a.bank * RAD, cs = Math.cos(b), sn = Math.sin(b), f = deg * 57.2958 / 2, dark = sky.hour === 'night' || sky.hour === 'dusk', l = D.look(dark ? 'night' : 'paper');
   // only the part of the level picture that ends up in the glass

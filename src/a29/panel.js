@@ -5,6 +5,7 @@ import { BLK, KNOB, seed, knob } from '../panel.js';
 import * as P from './plane.js';
 import * as Q from './screens.js';
 import { rio } from './riowin.js';
+import { side } from './side.js';
 const { clamp, RAD, FT, NM } = P, { HUD, EYE, DEG, INK, DIM, GR, LEFT, RIGHT, YEL } = Q;
 export const OH = 1, top = new Uint32Array(W);              // no ceiling: only the canopy
 const BL = [[36, 42, 50], [58, 66, 76], [80, 90, 102], [98, 109, 122], [116, 128, 141], [138, 150, 162], [168, 178, 187]].map(c => rgb(...c)), DK = [[8, 9, 11], [16, 18, 20], [26, 28, 31], [38, 41, 45], [54, 58, 63], [78, 83, 88]].map(c => rgb(...c)), LG = [[96, 102, 108], [128, 135, 141], [160, 167, 172], [186, 192, 196]].map(c => rgb(...c)), RED = rgb(170, 34, 28), WHT = rgb(214, 218, 214), TEAL = rgb(56, 128, 140);
@@ -77,25 +78,26 @@ const UF = Q.UFC;
 const SKYC = [[46, 104, 168], [78, 140, 194], [116, 172, 212], [156, 200, 222], [196, 222, 226], [228, 236, 228]].map(c => rgb(...c)), FOR = [[22, 52, 30], [30, 68, 36], [40, 84, 42], [56, 100, 50], [84, 122, 74], [122, 152, 118], [162, 186, 170]].map(c => rgb(...c)), RIV = [[112, 88, 56], [138, 112, 74], [166, 144, 104]].map(c => rgb(...c)), FLD = [[112, 124, 60], [136, 144, 74]].map(c => rgb(...c)), FOC = DEG * 57.2958;
 const puff = (u, v) => Math.sin(u * 1.7 + Math.sin(v * 2.3) * 1.4) * Math.sin(v * 3.1 + Math.sin(u * 1.1) * 1.7), river = x => 2600 + 1500 * Math.sin(x / 5200) + 420 * Math.sin(x / 1700);
 let SEEN = null;
-function after(a) { clip(0, 0, W, 400); S.below(SEEN, px); S.stars(px); S.runway({ len: P.LEN, half: P.HALF, papi: false }); S.glass(px); clip(); }
-export function outside(a) {
-  LENS = null; const [ex, ey] = EYE, cs = Math.cos(a.bank * RAD), sn = Math.sin(a.bank * RAD), hi = clamp(P.altFt(a) / 30000, 0, 1), dip = Math.acos(6371000 / (6371000 + Math.max(1, a.alt))) / RAD, eye = a.alt + 2.6;
-  if (!SEEN) { SEEN = []; for (let y = 0; y < 400; y += 2) for (let x = 0; x < W; x += 2) if (!(base[y * W + x] && base[y * W + x + 1] && base[(y + 1) * W + x] && base[(y + 1) * W + x + 1])) SEEN.push(y * W + x); }
+export const SIDES = true;            // this cockpit can look left and right
+function after(a, v) { clip(0, 0, W, v.rows); S.below(v.seen, px); S.stars(px); S.runway({ len: P.LEN, half: P.HALF, papi: false }); S.glass(px); clip(); }
+export function outside(a, v) {
+  LENS = null; const front = !v; const { ex, ey, rows } = v ||= { ex: EYE[0], ey: EYE[1], rows: 400 }, cs = Math.cos(a.bank * RAD), sn = Math.sin(a.bank * RAD), hi = clamp(P.altFt(a) / 30000, 0, 1), dip = Math.acos(6371000 / (6371000 + Math.max(1, a.alt))) / RAD, eye = a.alt + 2.6;
+  if (!SEEN) { SEEN = []; for (let y = 0; y < 400; y += 2) for (let x = 0; x < W; x += 2) if (!(base[y * W + x] && base[y * W + x + 1] && base[(y + 1) * W + x] && base[(y + 1) * W + x + 1])) SEEN.push(y * W + x); } if (front) v.seen = SEEN;
   const kc = cs / DEG, ks = sn / DEG, tilt = a.pitch + dip, steep = .1 + hi * .1;
-  S.look(a, { ex: EYE[0], ey: EYE[1], deg: DEG, eye: a.alt + 2.6, day: SKYC, water: false, rows: 400, near: 1500 });
-  if (a.map) { rio(a, { ex, ey, deg: DEG, rows: 400, seen: SEEN }); clip(0, 0, W, 400); S.glass(px); clip(); return; }
-  for (const p of SEEN) { const x = p % W, y = (p - x) / W, i = x - ex, j = y - ey, e = i * ks - j * kc + tilt, u = i * kc + j * ks + a.hdg, b = bayer(x >> 1, y >> 1); let c;
+  S.look(a, { ex, ey, deg: DEG, eye: a.alt + 2.6, day: SKYC, water: false, rows, near: 1500, side: v.side });
+  if (a.map) { rio(a, { ex, ey, deg: DEG, rows, seen: v.seen }); clip(0, 0, W, rows); S.glass(px); clip(); return; }
+  for (const p of v.seen) { const x = p % W, y = (p - x) / W, i = x - ex, j = y - ey, e = i * ks - j * kc + tilt, u = i * kc + j * ks + a.hdg, b = bayer(x >> 1, y >> 1); let c;
     if (e > 0) c = S.above(u, e, b);
-    else { const d = Math.min(120000, eye / Math.max(.0006, Math.tan(Math.min(80, dip - e) * RAD))), ur = u * RAD, X = a.x + d * Math.sin(ur), Y = a.y + d * Math.cos(ur), haze = clamp(Math.log2(d / 2500) * .95, 0, 4), k = 2 ** Math.max(2, Math.ceil(Math.log2(d / 46))), g = seed(Math.floor(X / k), Math.floor(Y / k)), near = Math.abs(Y) < 420 && X > -900 && X < 3400, rv = Math.abs(Y - river(X)) < 170 + 60 * Math.sin(X / 900);
-      if (rv && d < 40000) c = haze > 2.6 ? FOR[clamp(Math.floor(haze + 2.6 + b), 0, 6)] : RIV[clamp(Math.floor(g * 1.4 + b * .8 + haze * .3), 0, 2)]; else if (near && d < 14000) c = haze + b > 2.4 ? FOR[5] : FLD[g + b > 1 ? 1 : 0]; else c = FOR[clamp(Math.floor(g * 2.3 + b * .9 + haze), 0, 6)]; } px[p] = px[p + 1] = px[p + W] = px[p + W + 1] = c; }
-  if (Math.hypot(a.x - 1200, a.y) < 16 * NM) field(a);
-  after(a);
+    else { const d = Math.min(120000, eye / Math.max(.0006, Math.tan(Math.min(80, dip - e) * RAD))), ur = u * RAD, X = a.x + d * Math.sin(ur), Y = a.y + d * Math.cos(ur), haze = clamp(Math.log2(d / 2500) * .95, 0, 4), k = 2 ** Math.max(2, Math.ceil(Math.log2(d / 46))), g = seed(Math.floor(X / k), Math.floor(Y / k)), near = Math.abs(Y) < 420 && X > -900 && X < 3400, rv = d < 40000 && Math.abs(Y - 2600) < 2200 && Math.abs(Y - river(X)) < 170 + 60 * Math.sin(X / 900);
+      if (rv) c = haze > 2.6 ? FOR[clamp(Math.floor(haze + 2.6 + b), 0, 6)] : RIV[clamp(Math.floor(g * 1.4 + b * .8 + haze * .3), 0, 2)]; else if (near && d < 14000) c = haze + b > 2.4 ? FOR[5] : FLD[g + b > 1 ? 1 : 0]; else c = FOR[clamp(Math.floor(g * 2.3 + b * .9 + haze), 0, 6)]; } px[p] = px[p + 1] = px[p + W] = px[p + W + 1] = c; }
+  if (Math.hypot(a.x - 1200, a.y) < 16 * NM) field(a, v);
+  after(a, v);
 }
 let LENS = null;
-function field(a) {
-  const [ex, ey] = EYE, cs = Math.cos(a.bank * RAD), sn = Math.sin(a.bank * RAD), hr = a.hdg * RAD, pt = a.pitch * RAD, eye = a.alt + 2.6, cam = ([X, Y, Z]) => { const dx = X - a.x, dy = Y - a.y, f = dx * Math.sin(hr) + dy * Math.cos(hr), r = dx * Math.cos(hr) - dy * Math.sin(hr), z = Z - eye; return [f * Math.cos(pt) + z * Math.sin(pt), r, z * Math.cos(pt) - f * Math.sin(pt)]; };
+function field(a, v) {
+  const { ex, ey } = v, cs = Math.cos(a.bank * RAD), sn = Math.sin(a.bank * RAD), hr = a.hdg * RAD, pt = a.pitch * RAD, eye = a.alt + 2.6, cam = ([X, Y, Z]) => { const dx = X - a.x, dy = Y - a.y, f = dx * Math.sin(hr) + dy * Math.cos(hr), r = dx * Math.cos(hr) - dy * Math.sin(hr), z = Z - eye; return [f * Math.cos(pt) + z * Math.sin(pt), r, z * Math.cos(pt) - f * Math.sin(pt)]; };
   const flat = ([f, r, z]) => { const v = z / f * FOC, u = r / f * FOC; return [ex + u * cs + v * sn, ey - v * cs + u * sn].map(q => clamp(q, -4000, 5000)); }, face = (pts, c) => { const p = pts.map(cam), out = [], near = 2; p.forEach((q, i) => { const n = p[(i + 1) % p.length]; if (q[0] > near) out.push(q); if ((q[0] > near) !== (n[0] > near)) { const t = (near - q[0]) / (n[0] - q[0]); out.push(q.map((v, k) => v + (n[k] - v) * t)); } }); if (out.length > 2) poly(out.map(flat), c); }, on = (x0, x1, y0, y1, c) => { if (x1 > a.x - 200 || Math.abs(a.hdg - 90) > 60) face([[x0, y0, 0], [x1, y0, 0], [x1, y1, 0], [x0, y1, 0]], c); };
-  clip(0, 0, W, 400); const T = rgb(74, 76, 78), T2 = rgb(92, 94, 94), M = rgb(226, 228, 220), N = P.HALF; on(-220, P.LEN + 60, -N, N, T); on(-220, 0, -N, N, T2); on(200, 260, 20, 150, T2); on(60, 420, 150, 230, T2);
+  clip(0, 0, W, v.rows); const T = rgb(74, 76, 78), T2 = rgb(92, 94, 94), M = rgb(226, 228, 220), N = P.HALF; on(-220, P.LEN + 60, -N, N, T); on(-220, 0, -N, N, T2); on(200, 260, 20, 150, T2); on(60, 420, 150, 230, T2);
   for (let i = 0; i < 8; i++) on(6, 36, -17 + i * 4.5, -14.6 + i * 4.5, M); for (const s of [-1, 1]) { on(0, P.LEN, s * (N - 1.2), s * (N - .4), M); on(300, 345, s * 8, s * 12, M); on(-60, -58.5, s * 1, s * 6, YEL); } for (let x = 90; x < P.LEN - 60; x += 60) on(x, x + 30, -.6, .6, M); for (let x = -210; x < -10; x += 30) { on(x, x + 14, -4, -3, YEL); on(x, x + 14, 3, 4, YEL); }
   // the runway says its own number: 09
   for (const [y0, r] of [[1.5, ['111', '101', '101', '101', '111']], [-7.5, ['111', '101', '111', '001', '111']]]) r.forEach((q, i) => [...q].forEach((v, k) => { if (v === '1') on(62 - i * 4, 66 - i * 4, y0 + (2 - k) * 2, y0 + (2 - k) * 2 + 2, M); }));
@@ -111,6 +113,7 @@ let PNL = false, PW = false;
 const toggle = (x, y, d) => { thick(x, y, x, y + d * 9, KNOB[1]); disc(x, y + d * 10, 2, KNOB[3]); }, lamp = (x, y, w, h, s, on, c) => { box(x, y, w, h, on ? c : DK[1]); rim(x, y, w, h, DK[5]); tiny(s, x + w / 2 + .5, y + h / 2 - 2, on ? c === C.red ? C.white : BLK : DK[5], 1); }, but = (x, y, w, h, s, on) => { on = on && PW || PNL; box(x, y, w, h, DK[0]); box(x + 1, y + 1, w - 2, h - 2, DK[2]); rim(x, y, w, h, on ? GR : DK[5]); if (on) box(x + 3, y + h - 4, w - 6, 2, GR); tiny(s, x + w / 2 + .5, y + h / 2 - 3, on ? GR : INK, 1); };
 export const APB = [['rp', 'R/P'], ['apHDG', 'HDG'], ['apALT', 'ALT'], ['aptest', 'TEST'], ['apNAV', 'NAV'], ['apAPR', 'APR'], ['apGS', 'GS'], ['ap1', 'AP']].map(([id, s], i) => [id, s, 340 + i % 4 * 49, 746 + (i / 4 | 0) * 28, 46, 25]);
 export function draw(a, ui) {
+  if (ui.side) return side(a, ui.side, outside);
   const q = a.sys, lm = P.lampsOf(a); PW = P.main(a); PNL = lm.panel; outside(a); propeller(a); papi(a); for (let i = 0; i < 400 * W; i++) if (base[i]) px[i] = base[i]; px.set(base.subarray(400 * W), 400 * W);
   tint(); if (P.screens(a)) Q.hud(a); Q.ufc(a); Q.cmfd(a, 0); Q.cmfd(a, 1); Q.bfi(a); Q.stby(a); Q.vsi(a);
   lamp(300, 324, 62, 17, 'WARNING', lm.warning, C.red); lamp(366, 324, 62, 17, 'CAUTION', lm.caution, C.amber); lamp(434, 324, 40, 17, 'FIRE', lm.fire, C.red);
