@@ -11,12 +11,18 @@ the **Boeing 737-800**, the **Embraer E190**, and four military ones: both seats
 **F-14A Tomcat**, the **A-29 Super Tucano**, the **F-5E Tiger II** and the **Mirage III**. A guide shows you one control at a time and waits
 while you use it. In the browser, in English and Portuguese.
 
+**[Open the simulator](https://saulofilho.github.io/learn-to-fly/)** · [Start the course](https://saulofilho.github.io/learn-to-fly/?plane=a29&course=1) · [Fly over the map](https://saulofilho.github.io/learn-to-fly/map.html) · [The flying saucer](https://saulofilho.github.io/learn-to-fly/ufo.html)
+
 All eight cockpits are complete: from a dark, parked aeroplane to a landing and back to dark.
+When you only want to look out of the window, there is Rio de Janeiro to fly over, drawn as an old paper map.
 
 The first thing to learn is an Airbus idea, the dark cockpit: when all is normal,
 the lights are out. If something is lit, it wants you to look.
 
 ![From interception to touchdown on the two main screens, sped up](media/approach.gif)
+
+**In this page:** [the way in](#the-way-in) · [what you can do](#what-you-can-do) · [fly over the map](#fly-over-the-map) ·
+[the saucer](#just-for-fun-a-flying-saucer) · [run it](#run-it) · [how true is it?](#how-true-is-it) · [sources](#sources) · [next](#next)
 
 ## The way in
 
@@ -24,7 +30,7 @@ the lights are out. If something is lit, it wants you to look.
 
 The page opens on the door of an aeroplane. Click it: the lever lifts, the door
 slides away, and inside you find what this is and the eight cockpits to choose
-from. The name at the top of the simulator takes you back there. An address with
+from. Below them are two pages without a cockpit: the map of Rio and the flying saucer. The name at the top of the simulator takes you back there. An address with
 `?plane=a320` (or `b738`, `e190`, `f14`, `rio`, `a29`, `f5`, `m3`) skips the door.
 
 ![Nine pixel-art pictures: an A320 mirrored on a wet apron, a 737 at night, an E190 landing, two F-14s, a Super Tucano over the forest, an F-5E by its shelters, a Mirage III above the clouds and a flying saucer with a cow](media/fleet.png)
@@ -383,7 +389,7 @@ The coast, the hills and the avenues were put down by hand and simplified, and t
 
 ![The classic oval saucer lifts a cow in a green beam, over a farm at night](media/ufo.gif)
 
-At the bottom of the welcome page there is one craft with no manual: the classic oval one ([`ufo.html`](ufo.html)). It has a lesson of
+At the bottom of the welcome page, after the map, there is one craft with no manual: the classic oval one ([`ufo.html`](ufo.html)). It has a lesson of
 eleven steps, like the others. Its people have six fingers, so the height is written in sixes, and you learn to read it.
 Then you turn 90° without slowing down, borrow a cow, draw in the crops, spoil a photograph and
 put the cow back. **Outside** shows the disc from behind. After the lesson, fly freely.
@@ -438,8 +444,11 @@ and checks that fair weather changes nothing. The simulated person also flies al
 cloudy sky; `WEATHER=rain node test/hand.mjs` or `WEATHER=storm` show how much harder it gets, and there some landings fail, as they should.
 `test/debrief.mjs` lands every aeroplane, spoils the landings one fault at a time, and checks that each gets the right advice.
 `test/sky.mjs` draws each cockpit at every hour and in every weather, looking for holes in the picture.
+`test/replay.mjs` films the landings and checks the picture from both cameras, and `test/ufo.mjs` flies the saucer's lesson.
+`test/chart.mjs` checks the map: the hills have about their real height, the runways are dry and flat, all seven aeroplanes take off
+from both airports, land at Galeão and fly level hands off, and the tour finds all twelve places.
 
-`node tools/media.mjs` redraws the pictures above, and `node tools/box.mjs` and then `node tools/box3d.mjs` the cartridge box (all need ffmpeg).
+`node tools/media.mjs` redraws most of the pictures above; `tools/fleet.mjs`, `tools/replay.mjs`, `tools/ufo.mjs` and `tools/chart.mjs` make their own, and `node tools/box.mjs` and then `node tools/box3d.mjs` the cartridge box (all need ffmpeg).
 
 ## How true is it?
 
@@ -455,6 +464,7 @@ The book's rules (three miles for each thousand feet, half the speed times ten, 
 pilots' rules of thumb. Its speeds are this simulator's. The sizes and first-flight years are rounded public figures.
 The engine failure is simplified too: the pedals are done for you, the 737's two levers move together, and the steps are a
 short version of the real checklists. The saucer is made up from end to end.
+Over the map all aeroplanes share one short model with their own speeds: no wind, no flaps, no systems, and wheels that come down by themselves.
 The limits used to judge a landing (how far from the path, how fast, how hard) are round numbers chosen for learning, not an airline's.
 Weather is simplified: three waves for the gusts, one wind for each kind of weather, weaker brakes when wet. There is
 no ice, no wind shear near the ground and no sliding sideways, and on the runway the aeroplane keeps its line by itself. The ship turns into
@@ -666,6 +676,10 @@ on them.
 
 ## Next
 
-Flying all of them by hand, and correcting what feels wrong.
+- Flying all of them by hand, and correcting what feels wrong.
+- Trying everything on real phones: so far they were only simulated.
+- Showing whether your landings get better from one to the next.
+- A trip between two airports in the cockpits, and pedals on the ground.
+- A pilot to read the words and the limits.
 
 Pixel fonts: Precinct and Marquee, SIL Open Font License (`fonts/OFL.txt`).
