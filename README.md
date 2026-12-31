@@ -448,6 +448,10 @@ eleven steps, like the others. Its people have six fingers, so the height is wri
 Then you turn 90° without slowing down, borrow a cow, draw in the crops, spoil a photograph and
 put the cow back. **Outside** shows the disc from behind. After the lesson, fly freely.
 
+## Install it
+
+LEARN TO FLY is an app: install it from the browser menu ("Install", or "Add to Home Screen" on a phone) and it opens in its own window, also without internet. `sw.js` lists the files it keeps; it is generated, and needs a rebuild when a file is added, renamed or removed.
+
 ## Run it
 
 No build, no dependencies. Any static server will do:
